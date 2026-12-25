@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { startRound } from '../api';
+import { setToy, startRound } from '../api';
 import { startBlocker, type LobbyState } from '../logic/room';
 import { QrCode } from '../qr';
 import { roomLink } from '../room-link';
@@ -8,6 +8,7 @@ import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 import { Players } from './players';
 import { Bottom, ScreenHeader, Waiting } from './round-parts';
+import { ToyPicker } from './toy-picker';
 import { WordsLeft } from './words-left';
 
 interface Props {
@@ -17,6 +18,9 @@ interface Props {
 
 export function Lobby({ state, run }: Props) {
   const { me, players } = state;
+  const [changing, setChanging] = useState(false);
+
+  if (changing) return <ChangeToy state={state} run={run} onDone={() => setChanging(false)} />;
 
   return (
     <>
@@ -30,9 +34,16 @@ export function Lobby({ state, run }: Props) {
         {state.round_cancelled ? 'Раунд отменён' : `Игроков: ${players.length}`}
       </ScreenHeader>
 
-      <Invite code={state.code} />
+      {me.is_host && <Invite code={state.code} />}
 
-      <Players players={players} meId={me.id} canKick={me.is_host} code={state.code} run={run} />
+      <Players
+        players={players}
+        meId={me.id}
+        canKick={me.is_host}
+        code={state.code}
+        run={run}
+        onChangeToy={() => setChanging(true)}
+      />
 
       {me.is_host ? (
         <StartRound
@@ -45,6 +56,29 @@ export function Lobby({ state, run }: Props) {
         <Waiting>Ждём, когда ведущий начнёт раунд</Waiting>
       )}
     </>
+  );
+}
+
+/** Если ведущий начнёт раунд раньше, лобби сменится игрой, а игрушка останется прежней. */
+function ChangeToy({ state, run, onDone }: Props & { onDone: () => void }) {
+  const { busy, error, submit } = useSubmit();
+  const mine = state.players.find(({ id }) => id === state.me.id)?.toy;
+
+  return (
+    <ToyPicker
+      name={state.me.name}
+      taken={state.players.filter(({ id }) => id !== state.me.id).map(({ toy }) => toy)}
+      current={mine}
+      busy={busy}
+      busyText="Меняю…"
+      error={error}
+      onChoose={(toy) =>
+        void submit(async () => {
+          if (toy !== mine) await run(() => setToy(state.code, toy));
+          onDone();
+        })
+      }
+    />
   );
 }
 

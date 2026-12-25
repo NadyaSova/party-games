@@ -18,23 +18,27 @@ npm run dev
 ## База
 
 Схема — `supabase/schema.sql`, миграции `impostor_game`,
-`impostor_kicked_cannot_rejoin` и `impostor_voting_closed_by_host` в общем проекте Supabase. Браузер не читает таблицы,
+`impostor_kicked_cannot_rejoin`, `impostor_voting_closed_by_host` и `impostor_choose_toy` в общем проекте Supabase. Браузер не читает таблицы,
 только вызывает функции (`supabase.rpc`), все для вошедших пользователей:
 
 | Функция | Кто | Что делает |
 |---|---|---|
 | `impostor_am_i_host()` | любой | `true`, если это ведущий |
-| `impostor_create_room(name)` | ведущий | создаёт комнату и убирает старое |
-| `impostor_join(code, name)` | любой | вход; повторный вход возвращает под прежним именем |
+| `impostor_create_room(name, toy)` | ведущий | создаёт комнату и убирает старое |
+| `impostor_check_name(code, name)` | любой | проверяет имя до входа и возвращает `taken_toys` — номера занятых игрушек |
+| `impostor_join(code, name, toy)` | любой | вход; повторный вход возвращает под прежним именем и с прежней игрушкой |
+| `impostor_set_toy(code, toy)` | участник | меняет игрушку, только в лобби |
 | `impostor_state(code)` | участник | всё, что можно показать этому игроку сейчас |
 | `impostor_vote(code, target)` | участник раунда | голос, можно менять, пока ведущий не открыл результат |
 | `impostor_start_round`, `impostor_open_voting`, `impostor_close_voting`, `impostor_back_to_lobby` `(code)` | ведущий | переходы между фазами; голосование закрывается, только когда проголосовали все |
 | `impostor_resolve_guess(code, guessed)` | ведущий | угадал самозванец слово или нет |
 | `impostor_kick(code, player)` | ведущий | убирает игрока, вернуться в эту комнату он не сможет |
 
-Все, кроме `impostor_am_i_host`, возвращают состояние комнаты:
+`toy` — номер от 0 до 12. Без него база даёт любую свободную игрушку.
 
-- всегда: `code`, `channel`, `phase`, `me` (`id`, `name`, `is_host`), `players` (`id`, `name`, `score`, `is_host`);
+Все, кроме `impostor_am_i_host` и `impostor_check_name`, возвращают состояние комнаты:
+
+- всегда: `code`, `channel`, `phase`, `me` (`id`, `name`, `is_host`), `players` (`id`, `name`, `score`, `toy`, `is_host`);
   у ведущего ещё `words_left`;
 - lobby: `round_cancelled` — последний раунд отменён, потому что убрали самозванца;
 - clues, voting, guess, result: `round`, `turn_order` (id игроков), `in_round` (`false` у опоздавших);
@@ -44,7 +48,7 @@ npm run dev
 - result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`.
 
 Ошибки: `message` — готовый текст для экрана, `hint` — код для программы: `not_signed_in`, `user_gone`,
-`host_only`, `not_in_room`, `kicked`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `few_players`, `no_words`,
+`host_only`, `not_in_room`, `kicked`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `toy_taken`, `bad_toy`, `few_players`, `no_words`,
 `wrong_phase`, `votes_missing`, `not_in_round`, `bad_target`, `bad_guess`, `no_code`.
 
 Realtime: приватный канал из поля `channel`, событие `changed` без данных игры. По нему нужно заново
@@ -59,7 +63,8 @@ Realtime: приватный канал из поля `channel`, событие 
 - `src/logic/room-sync.ts` — порядок ответов: старый ответ не затирает новый.
 - `src/logic/errors.ts` — ошибки базы и входа в виде `GameError` с кодом и текстом для экрана.
 - `src/logic/round.ts` — порядок игроков, кто не проголосовал, таблица счёта.
-- `src/logic/toys.ts` — какая игрушка у какого игрока.
+- `src/logic/toys.ts` — названия игрушек и места на лесках.
+- `src/screens/toy-picker.tsx` — выбор игрушки: при входе, при создании комнаты и в лобби.
 - `src/art.tsx` — рисунки: игрушки, ветка, шар в маске.
 - `src/screens/` — экраны. Комната хранится в адресе (`?room=КОД`), поэтому обновление страницы её не теряет.
   Вход ведущего — `?host` или нажатие на шар.
@@ -70,6 +75,11 @@ Realtime: приватный канал из поля `channel`, событие 
 результат голосования открывает ведущий, когда проголосовали все (в настоящей базе уже так).
 Проверено тестами и партией на поддельной базе (настоящая схема, выдуманные слова): 360 и 390 px, 12 игроков,
 длинные имена, опоздавший, оба исхода голосования.
+
+**Выбор игрушки написан 26.12.2026.** Гость вводит имя, потом выбирает игрушку из свободных; в лобби её можно поменять.
+QR-код и ссылку видит только ведущий. Миграция `impostor_choose_toy` в настоящей базе уже применена.
+Проверено тестами и в браузере на поддельной базе: шесть размеров экрана от 320×568 до 412×915, двое выбирают одну игрушку,
+раунд начался во время выбора, опоздавший.
 
 Не проверено: партия на сайте с настоящей базой и настоящими телефонами.
 

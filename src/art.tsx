@@ -104,7 +104,7 @@ const Mandarin = () => (
   </>
 );
 
-// Порядок важен только тем, что соседние номера — разные формы.
+// Порядок такой же, как у названий в src/logic/toys.ts: номер хранит база.
 const TOYS: (() => ComponentChildren)[] = [
   () => <Icicle body="#cfeaf5" stripe="#4d9fc9" />,
   () => <Star body="#f7d774" middle={RED} />,
@@ -146,21 +146,25 @@ const MaskUp = () => (
 );
 
 interface ToyProps {
-  /** Номер из assignToys. */
   toy: number;
   masked?: boolean;
+  /** Занята: только тёмный силуэт. */
+  gone?: boolean;
 }
 
 /** Игрушка игрока. Размер задаёт CSS. */
-export function Toy({ toy, masked = false }: ToyProps) {
+export function Toy({ toy, masked = false, gone = false }: ToyProps) {
   return (
-    <svg class="toy" viewBox={TOY_BOX} aria-hidden="true">
+    <svg class={gone ? 'toy gone' : 'toy'} viewBox={TOY_BOX} aria-hidden="true">
       <Cap />
       {shape(toy)}
       {masked && <Mask />}
     </svg>
   );
 }
+
+/** Место для игрушки, пока она не выбрана. */
+export const NoToy = () => <Toy toy={RED_BALL} gone />;
 
 interface Needles {
   dark: string;

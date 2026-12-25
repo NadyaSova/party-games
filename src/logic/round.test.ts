@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Player, RoundResult } from './room';
 import { playersByIds, scoreboard, waitingFor } from './round';
 
-const player = (id: number, score = 0): Player => ({ id, name: `Игрок ${id}`, score, is_host: id === 1 });
+const player = (id: number, score = 0): Player => ({ id, name: `Игрок ${id}`, score, toy: id, is_host: id === 1 });
 const ids = (rows: { id: number }[]) => rows.map((row) => row.id);
 
 describe('раунд', () => {

@@ -122,6 +122,7 @@ h2 {
 }
 
 .entry {
+  gap: min(18px, 2.4dvh);
   padding-top: 0;
 }
 
@@ -181,6 +182,16 @@ h2 {
   height: 53px;
 }
 
+/* Занятая игрушка: силуэт одним цветом. */
+.gone [fill]:not([fill='none']) {
+  fill: var(--off);
+}
+
+.gone [stroke] {
+  stroke: var(--off);
+  stroke-opacity: 1;
+}
+
 /* ───────────── Кнопки и поля ───────────── */
 
 button {
@@ -220,6 +231,10 @@ button {
   background: none;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.small {
+  font-size: 0.88rem;
 }
 
 .end {
@@ -276,7 +291,25 @@ button {
 
 .entry .bottom {
   position: static;
-  gap: 12px;
+  gap: min(12px, 1.6dvh);
+}
+
+/* Код комнаты на экране имени. */
+.where {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: calc(min(48dvh, 105vw) * -0.1);
+}
+
+.where .room-code {
+  padding-left: 0.12em;
+  font-family: 'Yeseva One', Georgia, serif;
+  font-size: clamp(2rem, 6.4dvh, 2.8rem);
+  line-height: 1.1;
+  letter-spacing: 0.12em;
 }
 
 .waiting {
@@ -395,6 +428,14 @@ button {
   flex: 1 1 0;
 }
 
+/* Нажать легко: высота 44px, хотя строка мелкая. */
+.change-toy {
+  display: block;
+  margin: -10px 0;
+  padding: 0;
+  font-size: 13px;
+}
+
 .spread {
   flex: 1;
   justify-content: space-around;
@@ -445,6 +486,102 @@ button {
   width: 168px;
   overflow: hidden;
   border-radius: 16px;
+}
+
+/* ───────────── Выбор игрушки ───────────── */
+
+/* Размеры зависят от высоты экрана, чтобы всё помещалось без прокрутки. */
+.picker {
+  --toy: min(16.5vw, 8.5dvh, 66px);
+  --toy-height: calc(var(--toy) * 88 / 76);
+  --sag: calc(var(--toy) * 0.4);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: -18px;
+}
+
+.chosen {
+  display: grid;
+  justify-items: center;
+  margin: min(14px, 1.6dvh) 0 6px;
+}
+
+.chosen .toy {
+  width: min(104px, 12.3dvh);
+  height: min(120px, 14.2dvh);
+}
+
+/* Сообщению нужно место, а показывать здесь всё равно нечего. */
+.picker:has(.message) .chosen {
+  display: none;
+}
+
+.garlands {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: 8px -20px 0;
+}
+
+.garland {
+  position: relative;
+  height: calc(var(--toy-height) + var(--sag) + 6px);
+}
+
+.line {
+  display: block;
+  width: 100%;
+  height: var(--sag);
+  overflow: visible;
+}
+
+.line path {
+  fill: none;
+  stroke: #f4b942;
+  stroke-width: 2.5px;
+}
+
+.hanging {
+  position: absolute;
+  top: calc(var(--sag) * var(--sag-here) - 3px);
+  display: grid;
+  justify-items: center;
+  width: 18.5%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  transform: translateX(-50%);
+}
+
+.hanging:disabled {
+  cursor: default;
+}
+
+.hanging .toy {
+  position: relative;
+  width: var(--toy);
+  height: var(--toy-height);
+}
+
+/* Свечение за выбранной игрушкой. */
+.hanging[aria-pressed='true']::before {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: calc(var(--toy) * 1.67);
+  height: calc(var(--toy) * 1.67);
+  background: radial-gradient(
+    circle,
+    rgb(255 226 150 / 70%) 0%,
+    rgb(255 226 150 / 45%) 40%,
+    rgb(255 226 150 / 12%) 58%,
+    rgb(255 226 150 / 0%) 70%
+  );
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  content: '';
 }
 
 /* ───────────── Голосование и угадывание ───────────── */

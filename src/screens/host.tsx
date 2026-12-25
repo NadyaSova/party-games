@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { amIHost, createRoom, currentSession, forgetSession, signInAsHost } from '../api';
-import { Tree } from '../art';
+import { Tree, Twig } from '../art';
 import { GameError } from '../logic/errors';
 import type { RoomState } from '../logic/room';
 import { saveName, savedName } from '../saved-name';
 import { useSubmit } from '../use-submit';
 import { NameField } from './name-field';
+import { ToyPicker } from './toy-picker';
 
 interface Props {
   onCreated: (state: RoomState) => void;
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export function HostScreen({ onCreated, onBack }: Props) {
-  const [step, setStep] = useState<'checking' | 'login' | 'create'>('checking');
+  const [step, setStep] = useState<'checking' | 'login' | 'create' | 'toy'>('checking');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState(savedName);
@@ -38,9 +39,9 @@ export function HostScreen({ onCreated, onBack }: Props) {
     setStep('create');
   };
 
-  const create = async () => {
+  const create = async (toy: number) => {
     try {
-      const state = await createRoom(name);
+      const state = await createRoom(name, toy);
       saveName(state.me.name);
       onCreated(state);
     } catch (caught) {
@@ -48,6 +49,22 @@ export function HostScreen({ onCreated, onBack }: Props) {
       throw caught;
     }
   };
+
+  if (step === 'toy') {
+    return (
+      <main class="screen">
+        <Twig />
+        <ToyPicker
+          name={name.trim()}
+          taken={[]}
+          busy={busy}
+          busyText="Создаю…"
+          error={error}
+          onChoose={(toy) => void submit(() => create(toy))}
+        />
+      </main>
+    );
+  }
 
   const message = error && (
     <p class="message" role="alert">
@@ -122,14 +139,14 @@ export function HostScreen({ onCreated, onBack }: Props) {
           class="bottom"
           onSubmit={(event) => {
             event.preventDefault();
-            void submit(create);
+            setStep('toy');
           }}
         >
           {message}
           <NameField value={name} onChange={setName} />
           {back}
-          <button type="submit" class="primary" disabled={busy || !name.trim()}>
-            {busy ? 'Создаю…' : 'Создать комнату'}
+          <button type="submit" class="primary" disabled={!name.trim()}>
+            Дальше
           </button>
         </form>
       )}

@@ -2,6 +2,8 @@ export interface Player {
   id: number;
   name: string;
   score: number;
+  /** Номер игрушки: src/logic/toys.ts. */
+  toy: number;
   is_host: boolean;
 }
 

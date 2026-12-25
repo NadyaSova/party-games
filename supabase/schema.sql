@@ -30,8 +30,10 @@ create table public.impostor_players (
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 20),
   score integer not null default 0,
+  toy integer not null check (toy between 0 and 12),   -- номер в src/logic/toys.ts
   joined_at timestamptz not null default now(),
-  unique (room_id, user_id)
+  unique (room_id, user_id),
+  constraint impostor_players_toy_key unique (room_id, toy)
 );
 create unique index impostor_players_name_idx on public.impostor_players (room_id, lower(name));
 create index impostor_players_user_idx on public.impostor_players (user_id);
@@ -191,7 +193,7 @@ begin
     'me', jsonb_build_object('id', v_me.id, 'name', v_me.name, 'is_host', v_room.host_id = p_uid),
     'players', (
       select jsonb_agg(jsonb_build_object(
-        'id', p.id, 'name', p.name, 'score', p.score, 'is_host', p.user_id = v_room.host_id
+        'id', p.id, 'name', p.name, 'score', p.score, 'toy', p.toy, 'is_host', p.user_id = v_room.host_id
       ) order by p.id)
       from public.impostor_players p where p.room_id = p_room)
   );
@@ -354,6 +356,73 @@ begin
     where is_anonymous is true and created_at < now() - interval '30 days';
 end $$;
 
+-- Комната для входа: отказывает тем, кого удалила уборка или убрал ведущий.
+create function private.impostor_entry_room(p_code text, p_uid uuid, p_lock boolean) returns uuid
+language plpgsql set search_path = ''
+as $$
+declare
+  v_room uuid;
+begin
+  -- Гостя могла удалить уборка, а сессия в браузере осталась.
+  if not exists (select 1 from auth.users where id = p_uid) then
+    perform private.impostor_fail('user_gone', 'Вход устарел, войди заново');
+  end if;
+
+  if p_lock then
+    select id into v_room from public.impostor_rooms where code = upper(btrim(p_code)) for update;
+  else
+    select id into v_room from public.impostor_rooms where code = upper(btrim(p_code));
+  end if;
+  if v_room is null then
+    perform private.impostor_fail('room_not_found', 'Такой комнаты нет');
+  end if;
+
+  if exists (select 1 from public.impostor_kicked where room_id = v_room and user_id = p_uid) then
+    perform private.impostor_fail('kicked', 'Ведущий убрал тебя из этой комнаты');
+  end if;
+  return v_room;
+end $$;
+
+-- Есть ли место и свободно ли имя. Возвращает имя без лишних пробелов.
+create function private.impostor_newcomer_name(p_room uuid, p_name text) returns text
+language plpgsql stable set search_path = ''
+as $$
+declare
+  v_name text := private.impostor_clean_name(p_name);
+begin
+  if (select count(*) from public.impostor_players where room_id = p_room) >= 12 then
+    perform private.impostor_fail('room_full', 'В комнате уже 12 игроков');
+  end if;
+  if exists (select 1 from public.impostor_players
+             where room_id = p_room and lower(name) = lower(v_name)) then
+    perform private.impostor_fail('name_taken', 'Это имя уже занято, выбери другое');
+  end if;
+  return v_name;
+end $$;
+
+-- Проверяет, что игрушка свободна. Без выбора (null) даёт любую свободную. Комната уже заблокирована.
+create function private.impostor_free_toy(p_room uuid, p_uid uuid, p_toy integer) returns integer
+language plpgsql set search_path = ''
+as $$
+declare
+  v_toy integer;
+begin
+  if p_toy is null then
+    select n into v_toy from generate_series(0, 12) n
+      where n not in (select toy from public.impostor_players where room_id = p_room)
+      order by random() limit 1;
+    return v_toy;
+  end if;
+  if p_toy not between 0 and 12 then
+    perform private.impostor_fail('bad_toy', 'Такой игрушки нет');
+  end if;
+  if exists (select 1 from public.impostor_players
+             where room_id = p_room and toy = p_toy and user_id <> p_uid) then
+    perform private.impostor_fail('toy_taken', 'Эту игрушку только что забрали. Выбери другую');
+  end if;
+  return p_toy;
+end $$;
+
 revoke execute on function
   private.impostor_fail(text, text),
   private.impostor_uid(),
@@ -365,7 +434,10 @@ revoke execute on function
   private.impostor_finish_round(uuid, text),
   private.impostor_finish_voting(uuid),
   private.impostor_remove_player(uuid, bigint),
-  private.impostor_cleanup()
+  private.impostor_cleanup(),
+  private.impostor_entry_room(text, uuid, boolean),
+  private.impostor_newcomer_name(uuid, text),
+  private.impostor_free_toy(uuid, uuid, integer)
   from public, anon, authenticated;
 
 -- ───────────── Функции для браузера ─────────────
@@ -388,7 +460,7 @@ begin
   return private.impostor_view(v_room, v_uid);
 end $$;
 
-create function public.impostor_create_room(name text) returns jsonb
+create function public.impostor_create_room(name text, toy integer default null) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -421,50 +493,63 @@ begin
     perform private.impostor_fail('no_code', 'Не получилось создать комнату, попробуй ещё раз');
   end if;
 
-  insert into public.impostor_players (room_id, user_id, name) values (v_room, v_uid, v_name);
+  insert into public.impostor_players (room_id, user_id, name, toy)
+    values (v_room, v_uid, v_name, private.impostor_free_toy(v_room, v_uid, impostor_create_room.toy));
   return private.impostor_view(v_room, v_uid);
 end $$;
 
-create function public.impostor_join(code text, name text) returns jsonb
+-- Первый шаг входа: проверяет имя и показывает, какие игрушки уже заняты. В комнату ещё не пускает.
+create function public.impostor_check_name(code text, name text) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := private.impostor_uid();
+  v_room uuid := private.impostor_entry_room(code, v_uid, false);
+begin
+  if not exists (select 1 from public.impostor_players p where p.room_id = v_room and p.user_id = v_uid) then
+    perform private.impostor_newcomer_name(v_room, impostor_check_name.name);
+  end if;
+  return jsonb_build_object('taken_toys', (
+    select coalesce(jsonb_agg(p.toy order by p.toy), '[]'::jsonb)
+    from public.impostor_players p where p.room_id = v_room and p.user_id <> v_uid));
+end $$;
+
+create function public.impostor_join(code text, name text, toy integer default null) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_uid uuid := private.impostor_uid();
-  v_room uuid;
+  v_room uuid := private.impostor_entry_room(code, v_uid, true);
   v_name text;
 begin
-  -- Гостя могла удалить уборка, а сессия в браузере осталась.
-  if not exists (select 1 from auth.users where id = v_uid) then
-    perform private.impostor_fail('user_gone', 'Вход устарел, войди заново');
-  end if;
-
-  select r.id into v_room from public.impostor_rooms r
-    where r.code = upper(btrim(impostor_join.code)) for update;
-  if v_room is null then
-    perform private.impostor_fail('room_not_found', 'Такой комнаты нет');
-  end if;
-
-  if exists (select 1 from public.impostor_kicked where room_id = v_room and user_id = v_uid) then
-    perform private.impostor_fail('kicked', 'Ведущий убрал тебя из этой комнаты');
-  end if;
-
-  -- Повторный вход возвращает в игру под прежним именем.
-  if exists (select 1 from public.impostor_players where room_id = v_room and user_id = v_uid) then
+  -- Повторный вход возвращает в игру под прежним именем и с прежней игрушкой.
+  if exists (select 1 from public.impostor_players p where p.room_id = v_room and p.user_id = v_uid) then
     return private.impostor_view(v_room, v_uid);
   end if;
 
-  v_name := private.impostor_clean_name(impostor_join.name);
-  if (select count(*) from public.impostor_players where room_id = v_room) >= 12 then
-    perform private.impostor_fail('room_full', 'В комнате уже 12 игроков');
-  end if;
-  if exists (select 1 from public.impostor_players p
-             where p.room_id = v_room and lower(p.name) = lower(v_name)) then
-    perform private.impostor_fail('name_taken', 'Это имя уже занято, выбери другое');
-  end if;
-
-  insert into public.impostor_players (room_id, user_id, name) values (v_room, v_uid, v_name);
+  v_name := private.impostor_newcomer_name(v_room, impostor_join.name);
+  insert into public.impostor_players (room_id, user_id, name, toy)
+    values (v_room, v_uid, v_name, private.impostor_free_toy(v_room, v_uid, impostor_join.toy));
   perform private.impostor_notify(v_room);
   return private.impostor_view(v_room, v_uid);
+end $$;
+
+-- Поменять игрушку можно только до начала раунда.
+create function public.impostor_set_toy(code text, toy integer) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_room public.impostor_rooms := private.impostor_lock_room(code, false);
+begin
+  perform private.impostor_need_phase(v_room, 'lobby');
+  if impostor_set_toy.toy is null then
+    perform private.impostor_fail('bad_toy', 'Выбери игрушку');
+  end if;
+  update public.impostor_players p
+    set toy = private.impostor_free_toy(v_room.id, auth.uid(), impostor_set_toy.toy)
+    where p.room_id = v_room.id and p.user_id = auth.uid();
+  perform private.impostor_notify(v_room.id);
+  return private.impostor_view(v_room.id, auth.uid());
 end $$;
 
 create function public.impostor_start_round(code text) returns jsonb
@@ -616,15 +701,17 @@ begin
 end $$;
 
 revoke execute on function
-  public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text),
-  public.impostor_join(text, text), public.impostor_start_round(text),
+  public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
+  public.impostor_check_name(text, text), public.impostor_join(text, text, integer),
+  public.impostor_set_toy(text, integer), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
   public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text)
   from public, anon;
 grant execute on function
-  public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text),
-  public.impostor_join(text, text), public.impostor_start_round(text),
+  public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
+  public.impostor_check_name(text, text), public.impostor_join(text, text, integer),
+  public.impostor_set_toy(text, integer), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
   public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text)

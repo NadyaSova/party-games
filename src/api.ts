@@ -38,7 +38,8 @@ export async function signInAsHost(email: string, password: string): Promise<voi
 }
 
 export const amIHost = () => call<boolean>('impostor_am_i_host');
-export const createRoom = (name: string) => call<RoomState>('impostor_create_room', { name });
+export const createRoom = (name: string, toy: number) =>
+  call<RoomState>('impostor_create_room', { name, toy });
 export const roomState = (code: string) => call<RoomState>('impostor_state', { code });
 export const kick = (code: string, player: number) =>
   call<RoomState>('impostor_kick', { code, player });
@@ -50,24 +51,36 @@ export const closeVoting = (code: string) => call<RoomState>('impostor_close_vot
 export const resolveGuess = (code: string, guessed: boolean) =>
   call<RoomState>('impostor_resolve_guess', { code, guessed });
 export const backToLobby = (code: string) => call<RoomState>('impostor_back_to_lobby', { code });
+export const setToy = (code: string, toy: number) =>
+  call<RoomState>('impostor_set_toy', { code, toy });
 
 /** Вход без создания нового гостя. */
 export const rejoin = (code: string, name: string) =>
   call<RoomState>('impostor_join', { code, name });
 
-/** Вход в комнату. Если входа в этом браузере ещё нет, создаёт гостя. */
-export async function joinRoom(code: string, name: string): Promise<RoomState> {
+/** Если входа в этом браузере ещё нет, создаёт гостя. */
+async function asGuest<T>(action: () => Promise<T>): Promise<T> {
   if (!(await currentSession())) await signInAsGuest();
   try {
-    return await rejoin(code, name);
+    return await action();
   } catch (error) {
     // Гостя удалила уборка, а сессия в браузере осталась. Убранных ведущим ('kicked') это не касается.
     if (!(error instanceof GameError) || error.code !== 'user_gone') throw error;
     await forgetSession();
     await signInAsGuest();
-    return rejoin(code, name);
+    return action();
   }
 }
+
+/** Свободно ли имя. Возвращает занятые игрушки, в комнату ещё не пускает. */
+export const checkName = (code: string, name: string) =>
+  asGuest(async () => {
+    const { taken_toys } = await call<{ taken_toys: number[] }>('impostor_check_name', { code, name });
+    return taken_toys;
+  });
+
+export const joinRoom = (code: string, name: string, toy: number) =>
+  asGuest(() => call<RoomState>('impostor_join', { code, name, toy }));
 
 /** Сигналы «состояние изменилось». Возвращает отписку. */
 export function watchRoom(channelName: string, onChange: () => void): () => void {

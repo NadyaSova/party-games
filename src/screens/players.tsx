@@ -2,16 +2,12 @@ import { useMemo, useState } from 'preact/hooks';
 import { kick } from '../api';
 import { Toy } from '../art';
 import type { Player } from '../logic/room';
-import { assignToys } from '../logic/toys';
+import { toyFinder } from '../logic/toys';
 import type { RunAction } from '../use-room';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 
-/** Номер игрушки по id игрока. Кого уже нет в комнате, тоже получает игрушку. */
-export function useToys(players: Player[]): (id: number) => number {
-  const toys = useMemo(() => assignToys(players.map(({ id }) => id)), [players]);
-  return (id) => toys.get(id) ?? id;
-}
+export const useToys = (players: Player[]) => useMemo(() => toyFinder(players), [players]);
 
 interface Props {
   players: Player[];
@@ -19,12 +15,13 @@ interface Props {
   canKick: boolean;
   code: string;
   run: RunAction;
+  /** Только в лобби: посреди игры игрушку не меняют. */
+  onChangeToy?: () => void;
 }
 
-export function Players({ players, meId, canKick, code, run }: Props) {
+export function Players({ players, meId, canKick, code, run, onChangeToy }: Props) {
   const [asking, setAsking] = useState<number | null>(null);
   const { busy, error, submit, retry } = useSubmit();
-  const toyOf = useToys(players);
 
   const remove = (player: Player) =>
     submit(async () => {
@@ -37,11 +34,16 @@ export function Players({ players, meId, canKick, code, run }: Props) {
       <ul class="rows" aria-label="Игроки">
         {players.map((player) => (
           <li key={player.id}>
-            <Toy toy={toyOf(player.id)} />
+            <Toy toy={player.toy} />
             <span class="name">
               {player.name}
               {player.id === meId && ' (ты)'}
               {player.is_host && ', ведущий'}
+              {player.id === meId && onChangeToy && (
+                <button type="button" class="quiet change-toy" onClick={onChangeToy}>
+                  Поменять игрушку
+                </button>
+              )}
             </span>
             {canKick && !player.is_host && asking !== player.id && (
               <button
