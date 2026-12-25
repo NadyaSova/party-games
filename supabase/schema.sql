@@ -36,6 +36,14 @@ create table public.impostor_players (
 create unique index impostor_players_name_idx on public.impostor_players (room_id, lower(name));
 create index impostor_players_user_idx on public.impostor_players (user_id);
 
+-- Кого убрал ведущий: в эту комнату им больше нельзя.
+create table public.impostor_kicked (
+  room_id uuid not null references public.impostor_rooms (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  primary key (room_id, user_id)
+);
+create index impostor_kicked_user_idx on public.impostor_kicked (user_id);
+
 -- Общий банк слов на все комнаты. used_at ставится один раз и не сбрасывается.
 create table public.impostor_words (
   id bigint generated always as identity primary key,
@@ -74,11 +82,12 @@ create index impostor_votes_target_idx on public.impostor_votes (target_id);
 alter table public.impostor_hosts enable row level security;
 alter table public.impostor_rooms enable row level security;
 alter table public.impostor_players enable row level security;
+alter table public.impostor_kicked enable row level security;
 alter table public.impostor_words enable row level security;
 alter table public.impostor_rounds enable row level security;
 alter table public.impostor_votes enable row level security;
 revoke all on public.impostor_hosts, public.impostor_rooms, public.impostor_players,
-  public.impostor_words, public.impostor_rounds, public.impostor_votes
+  public.impostor_kicked, public.impostor_words, public.impostor_rounds, public.impostor_votes
   from public, anon, authenticated;
 
 -- ───────────── Внутренние функции (браузеру недоступны) ─────────────
@@ -455,6 +464,10 @@ begin
     perform private.impostor_fail('room_not_found', 'Такой комнаты нет');
   end if;
 
+  if exists (select 1 from public.impostor_kicked where room_id = v_room and user_id = v_uid) then
+    perform private.impostor_fail('kicked', 'Ведущий убрал тебя из этой комнаты');
+  end if;
+
   -- Повторный вход возвращает в игру под прежним именем.
   if exists (select 1 from public.impostor_players where room_id = v_room and user_id = v_uid) then
     return private.impostor_view(v_room, v_uid);
@@ -598,6 +611,7 @@ begin
   if v_user = v_room.host_id then
     perform private.impostor_fail('bad_target', 'Ведущего убрать нельзя');
   end if;
+  insert into public.impostor_kicked (room_id, user_id) values (v_room.id, v_user);
   perform private.impostor_remove_player(v_room.id, player);
   return private.impostor_view(v_room.id, auth.uid());
 end $$;
