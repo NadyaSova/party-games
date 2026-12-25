@@ -52,6 +52,21 @@ ol {
   background: var(--green);
 }
 
+/* На высоком экране компьютера игра не растягивается, а стоит по центру, как телефон. */
+@media (min-width: 600px) and (min-height: 900px) {
+  #app {
+    display: grid;
+    align-content: center;
+    min-height: 100dvh;
+  }
+
+  .screen {
+    min-height: 860px;
+    overflow: clip;
+    border-radius: 28px;
+  }
+}
+
 .centered {
   justify-content: center;
   text-align: center;
@@ -436,9 +451,14 @@ button {
   font-size: 13px;
 }
 
+/* Строки просторные, но не разъезжаются, когда игроков мало. */
 .spread {
   flex: 1;
-  justify-content: space-around;
+}
+
+.spread li {
+  flex: 1 1 auto;
+  max-height: 76px;
 }
 
 .score {
