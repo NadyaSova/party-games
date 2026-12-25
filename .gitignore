@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+coverage/
+*.local
+.env*
+supabase/functions/.env
+party-games-plan.md
+.vscode/
