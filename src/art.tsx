@@ -87,6 +87,23 @@ const Star = ({ body, middle }: { body: string; middle: string }) => (
   </>
 );
 
+const Mandarin = () => (
+  <>
+    <ellipse cy="48" rx="31" ry="27" fill="#ff9420" />
+    <path d="M29 38a31 27 0 0 1-56 21q36 14 56-21z" fill="#e8730c" />
+    <path
+      d="M-15 63h.01M-4 67h.01M8 64h.01M-21 53h.01M19 57h.01M21 45h.01M13 35h.01M-9 57h.01M4 55h.01"
+      stroke="#c95a06"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
+    <path d="M0 21Q9 9 29 15 22 31 0 21z" fill="#7fce6b" />
+    <path d="M0 21Q-8 13-22 18-15 29 0 21z" fill="#58b05a" />
+    <path d="M2 21Q13 20 23 17" fill="none" stroke="#3c8a45" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M-23 45a22 20 0 0 1 9-13" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round" />
+  </>
+);
+
 // Порядок важен только тем, что соседние номера — разные формы.
 const TOYS: (() => ComponentChildren)[] = [
   () => <Icicle body="#cfeaf5" stripe="#4d9fc9" />,
@@ -101,6 +118,7 @@ const TOYS: (() => ComponentChildren)[] = [
   () => <Ball body="#3f8fc4" band="#e3f2fa" />,
   () => <Lantern body="#b79be0" base="#8b6cbd" light="#fff0b8" />,
   () => <Cone body="#e58aa5" scales="#fff" />,
+  () => <Mandarin />,
 ];
 const RED_BALL = 3;
 const shape = (toy: number) => TOYS[toy % TOYS.length]?.();
