@@ -248,7 +248,7 @@ as $$
 declare
   v_round public.impostor_rounds;
   v_impostor_points integer := case p_outcome when 'not_caught' then 2 when 'guessed' then 1 else 0 end;
-  v_other_points integer := case p_outcome when 'not_caught' then 0 else 1 end;
+  v_other_points integer := case p_outcome when 'not_caught' then 0 when 'guessed' then 1 else 2 end;
 begin
   select * into v_round from public.impostor_rounds
     where room_id = p_room order by number desc limit 1;
