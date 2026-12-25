@@ -15,10 +15,48 @@ npm run dev
 Тесты — `npm test`, сборка — `npm run build`. После пуша в `main` GitHub Actions прогоняет тесты,
 собирает сайт и публикует его.
 
+## База
+
+Схема — `supabase/schema.sql`, миграция `impostor_game` в общем проекте Supabase. Браузер не читает таблицы,
+только вызывает функции (`supabase.rpc`), все для вошедших пользователей:
+
+| Функция | Кто | Что делает |
+|---|---|---|
+| `impostor_am_i_host()` | любой | `true`, если это ведущий |
+| `impostor_create_room(name)` | ведущий | создаёт комнату и убирает старое |
+| `impostor_join(code, name)` | любой | вход; повторный вход возвращает под прежним именем |
+| `impostor_state(code)` | участник | всё, что можно показать этому игроку сейчас |
+| `impostor_vote(code, target)` | участник раунда | голос, можно менять до закрытия |
+| `impostor_start_round`, `impostor_open_voting`, `impostor_close_voting`, `impostor_back_to_lobby` `(code)` | ведущий | переходы между фазами |
+| `impostor_resolve_guess(code, guessed)` | ведущий | угадал самозванец слово или нет |
+| `impostor_kick(code, player)` | ведущий | убирает игрока |
+
+Все, кроме `impostor_am_i_host`, возвращают состояние комнаты:
+
+- всегда: `code`, `channel`, `phase`, `me` (`id`, `name`, `is_host`), `players` (`id`, `name`, `score`, `is_host`);
+  у ведущего ещё `words_left`;
+- lobby: `round_cancelled` — последний раунд отменён, потому что убрали самозванца;
+- clues, voting, guess, result: `round`, `turn_order` (id игроков), `in_round` (`false` у опоздавших);
+- clues, voting, guess: `card` — `{role: 'player', word}` или `{role: 'impostor', category}`; у опоздавших её нет;
+- voting: `voted` (id проголосовавших) и `my_vote`;
+- guess: `caught` (`id`, `name`) — кого поймали;
+- result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`.
+
+Ошибки: `message` — готовый текст для экрана, `hint` — код для программы: `not_signed_in`, `user_gone`,
+`host_only`, `not_in_room`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `few_players`, `no_words`,
+`wrong_phase`, `not_in_round`, `bad_target`, `bad_guess`, `no_code`.
+
+Realtime: приватный канал из поля `channel`, событие `changed` без данных игры. По нему нужно заново
+вызвать `impostor_state`.
+
+Слова добавляет только администратор через `impostor_add_words`. В репозиторий их не записывать.
+
 ## Статус
 
-**Шаг 2 (каркас и публикация) сделан 25.12.2026.** Есть стартовый экран: поле кода комнаты
-(принимает обе раскладки и ссылку `?room=КОД`) и кнопка «Я ведущий». Обе кнопки пока показывают
-сообщение, что комнаты в разработке. Клиент Supabase готов в `src/supabase.ts`, но ещё не используется.
+**Шаг 3 (база и функции игры) сделан 25.12.2026.** Таблицы, функции и политика Realtime применены и проверены
+в транзакции с откатом: права, карточки по фазам, голосование, очки, банк слов, уборка. Ведущий — `test`.
+Слов в банке пока нет, экраны игры с базой ещё не связаны.
 
-Дальше — шаг 3: таблицы и функции игры в базе.
+Не проверено: доставка сигналов Realtime на устройства. К сервису ещё никто не подключался, проверить на шаге 4.
+
+Дальше — пополнить слова и шаг 4: вход и комната.
