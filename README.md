@@ -17,7 +17,8 @@ npm run dev
 
 ## База
 
-Схема — `supabase/schema.sql`, миграция `impostor_game` в общем проекте Supabase. Браузер не читает таблицы,
+Схема — `supabase/schema.sql`, миграции `impostor_game` и
+`impostor_kicked_cannot_rejoin` в общем проекте Supabase. Браузер не читает таблицы,
 только вызывает функции (`supabase.rpc`), все для вошедших пользователей:
 
 | Функция | Кто | Что делает |
@@ -29,7 +30,7 @@ npm run dev
 | `impostor_vote(code, target)` | участник раунда | голос, можно менять до закрытия |
 | `impostor_start_round`, `impostor_open_voting`, `impostor_close_voting`, `impostor_back_to_lobby` `(code)` | ведущий | переходы между фазами |
 | `impostor_resolve_guess(code, guessed)` | ведущий | угадал самозванец слово или нет |
-| `impostor_kick(code, player)` | ведущий | убирает игрока |
+| `impostor_kick(code, player)` | ведущий | убирает игрока, вернуться в эту комнату он не сможет |
 
 Все, кроме `impostor_am_i_host`, возвращают состояние комнаты:
 
@@ -43,7 +44,7 @@ npm run dev
 - result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`.
 
 Ошибки: `message` — готовый текст для экрана, `hint` — код для программы: `not_signed_in`, `user_gone`,
-`host_only`, `not_in_room`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `few_players`, `no_words`,
+`host_only`, `not_in_room`, `kicked`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `few_players`, `no_words`,
 `wrong_phase`, `not_in_round`, `bad_target`, `bad_guess`, `no_code`.
 
 Realtime: приватный канал из поля `channel`, событие `changed` без данных игры. По нему нужно заново
