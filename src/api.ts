@@ -42,6 +42,14 @@ export const createRoom = (name: string) => call<RoomState>('impostor_create_roo
 export const roomState = (code: string) => call<RoomState>('impostor_state', { code });
 export const kick = (code: string, player: number) =>
   call<RoomState>('impostor_kick', { code, player });
+export const startRound = (code: string) => call<RoomState>('impostor_start_round', { code });
+export const openVoting = (code: string) => call<RoomState>('impostor_open_voting', { code });
+export const vote = (code: string, target: number) =>
+  call<RoomState>('impostor_vote', { code, target });
+export const closeVoting = (code: string) => call<RoomState>('impostor_close_voting', { code });
+export const resolveGuess = (code: string, guessed: boolean) =>
+  call<RoomState>('impostor_resolve_guess', { code, guessed });
+export const backToLobby = (code: string) => call<RoomState>('impostor_back_to_lobby', { code });
 
 /** Вход без создания нового гостя. */
 export const rejoin = (code: string, name: string) =>

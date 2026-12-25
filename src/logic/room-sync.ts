@@ -52,7 +52,13 @@ export class RoomSync<S> {
   /** Действие, которое само возвращает новое состояние. Ошибку получает вызвавший. */
   async run(action: () => Promise<S>): Promise<void> {
     const number = ++this.started;
-    this.apply(number, await action());
+    try {
+      this.apply(number, await action());
+    } catch (error) {
+      // База отказала — значит, экран мог устареть: например, игра уже на другом этапе.
+      if (toGameError(error).code !== 'network') void this.refresh();
+      throw error;
+    }
   }
 
   stop(): void {

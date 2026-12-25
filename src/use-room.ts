@@ -20,6 +20,9 @@ async function explain(gone: GameError, last: RoomState): Promise<GameError | Ro
   }
 }
 
+/** Выполняет действие и показывает состояние, которое вернула база. */
+export type RunAction = (action: () => Promise<RoomState>) => Promise<void>;
+
 export function useRoom(initial: RoomState, onGone: (error: GameError) => void) {
   const [state, setState] = useState(initial);
   const [stale, setStale] = useState(false);
@@ -76,8 +79,10 @@ export function useRoom(initial: RoomState, onGone: (error: GameError) => void) 
   }, [initial.code, initial.channel, attempt]);
 
   /** Действие ведущего или игрока: база сразу возвращает новое состояние. */
-  const run = (action: () => Promise<RoomState>): Promise<void> =>
+  const run: RunAction = (action) =>
     syncRef.current ? syncRef.current.run(action) : Promise.resolve();
 
-  return { state, stale, run };
+  const refresh = () => void syncRef.current?.refresh();
+
+  return { state, stale, run, refresh };
 }

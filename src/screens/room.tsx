@@ -1,7 +1,12 @@
+import { useEffect } from 'preact/hooks';
 import type { GameError } from '../logic/errors';
 import type { RoomState } from '../logic/room';
-import { useRoom } from '../use-room';
+import { useRoom, type RunAction } from '../use-room';
+import { Clues } from './clues';
+import { Guess } from './guess';
 import { Lobby } from './lobby';
+import { Result } from './result';
+import { Voting } from './voting';
 
 interface Props {
   initial: RoomState;
@@ -9,21 +14,37 @@ interface Props {
 }
 
 export function RoomScreen({ initial, onGone }: Props) {
-  const { state, stale, run } = useRoom(initial, onGone);
+  const { state, stale, run, refresh } = useRoom(initial, onGone);
+
+  // Новый этап начинается сверху страницы, а не там, где была нажата кнопка.
+  useEffect(() => window.scrollTo(0, 0), [state.phase]);
 
   return (
     <main class="start room">
       {stale && (
-        <p class="stale" role="status">
-          Нет связи, пробую снова…
-        </p>
+        <div class="stale" role="status">
+          <span>Нет связи, пробую снова…</span>
+          <button type="button" class="small" onClick={refresh}>
+            Повторить
+          </button>
+        </div>
       )}
-      {state.phase === 'lobby' ? (
-        <Lobby state={state} run={run} />
-      ) : (
-        // Экраны раунда появятся в шаге 5.
-        <p class="notice">Раунд идёт. Экраны раунда ещё в разработке.</p>
-      )}
+      <PhaseScreen state={state} run={run} />
     </main>
   );
+}
+
+function PhaseScreen({ state, run }: { state: RoomState; run: RunAction }) {
+  switch (state.phase) {
+    case 'lobby':
+      return <Lobby state={state} run={run} />;
+    case 'clues':
+      return <Clues state={state} run={run} />;
+    case 'voting':
+      return <Voting state={state} run={run} />;
+    case 'guess':
+      return <Guess state={state} run={run} />;
+    case 'result':
+      return <Result state={state} run={run} />;
+  }
 }

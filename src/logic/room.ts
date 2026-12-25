@@ -1,5 +1,3 @@
-export type Phase = 'lobby' | 'clues' | 'voting' | 'guess' | 'result';
-
 export interface Player {
   id: number;
   name: string;
@@ -7,18 +5,69 @@ export interface Player {
   is_host: boolean;
 }
 
-/** Ответ impostor_state. Поля раундов добавятся вместе с экранами раунда. */
-export interface RoomState {
+interface CommonState {
   code: string;
   channel: string;
-  phase: Phase;
   me: { id: number; name: string; is_host: boolean };
   players: Player[];
   /** Только у ведущего. */
   words_left?: number;
-  /** Только в лобби. */
-  round_cancelled?: boolean;
 }
+
+export interface LobbyState extends CommonState {
+  phase: 'lobby';
+  /** Последний раунд отменён: убрали самозванца. */
+  round_cancelled: boolean;
+}
+
+interface RoundCommon extends CommonState {
+  round: number;
+  /** id игроков в порядке подсказок. */
+  turn_order: number[];
+  /** false у того, кто зашёл посреди раунда. */
+  in_round: boolean;
+}
+
+export type Card = { role: 'player'; word: string } | { role: 'impostor'; category: string };
+
+interface ActiveRound extends RoundCommon {
+  /** Нет у того, кто зашёл посреди раунда. */
+  card?: Card;
+}
+
+export interface CluesState extends ActiveRound {
+  phase: 'clues';
+}
+
+export interface VotingState extends ActiveRound {
+  phase: 'voting';
+  /** id проголосовавших. */
+  voted: number[];
+  my_vote: number | null;
+}
+
+export interface GuessState extends ActiveRound {
+  phase: 'guess';
+  caught: { id: number; name: string };
+}
+
+export type Outcome = 'not_caught' | 'guessed' | 'not_guessed';
+
+export interface RoundResult {
+  outcome: Outcome;
+  word: string;
+  impostor: { id: number; name: string };
+  votes: { from: number; from_name: string; to: number; to_name: string }[];
+  points: { id: number; name: string; points: number }[];
+}
+
+export interface ResultState extends RoundCommon {
+  phase: 'result';
+  result: RoundResult;
+}
+
+/** Ответ impostor_state. */
+export type RoomState = LobbyState | CluesState | VotingState | GuessState | ResultState;
 
 export const MIN_PLAYERS = 3;
 export const FEW_WORDS = 10;

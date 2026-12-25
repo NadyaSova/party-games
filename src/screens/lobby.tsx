@@ -1,13 +1,17 @@
 import { useState } from 'preact/hooks';
-import { kick } from '../api';
-import { FEW_WORDS, startBlocker, type Player, type RoomState } from '../logic/room';
+import { startRound } from '../api';
+import { startBlocker, type LobbyState } from '../logic/room';
 import { QrCode } from '../qr';
 import { roomLink } from '../room-link';
+import type { RunAction } from '../use-room';
 import { useSubmit } from '../use-submit';
+import { ActionError } from './action-error';
+import { Players } from './players';
+import { WordsLeft } from './words-left';
 
 interface Props {
-  state: RoomState;
-  run: (action: () => Promise<RoomState>) => Promise<void>;
+  state: LobbyState;
+  run: RunAction;
 }
 
 export function Lobby({ state, run }: Props) {
@@ -20,18 +24,23 @@ export function Lobby({ state, run }: Props) {
         <h1 class="room-code">{state.code}</h1>
       </header>
 
-      <Invite code={state.code} />
-
       {state.round_cancelled && (
-        <p class="notice" role="status">
+        <p class="cancelled" role="status">
           Раунд отменён
         </p>
       )}
 
+      <Invite code={state.code} />
+
       <Players players={players} meId={me.id} canKick={me.is_host} code={state.code} run={run} />
 
       {me.is_host ? (
-        <StartRound playerCount={players.length} wordsLeft={state.words_left ?? 0} />
+        <StartRound
+          code={state.code}
+          playerCount={players.length}
+          wordsLeft={state.words_left ?? 0}
+          run={run}
+        />
       ) : (
         <p class="notice">Ждём, когда ведущий начнёт раунд</p>
       )}
@@ -71,73 +80,15 @@ function Invite({ code }: { code: string }) {
   );
 }
 
-interface PlayersProps {
-  players: Player[];
-  meId: number;
-  canKick: boolean;
+interface StartRoundProps {
   code: string;
-  run: Props['run'];
+  playerCount: number;
+  wordsLeft: number;
+  run: RunAction;
 }
 
-function Players({ players, meId, canKick, code, run }: PlayersProps) {
-  const [asking, setAsking] = useState<number | null>(null);
-  const { busy, error, submit } = useSubmit();
-
-  const remove = (player: Player) =>
-    submit(async () => {
-      await run(() => kick(code, player.id));
-      setAsking(null);
-    });
-
-  return (
-    <section class="card" aria-labelledby="players-title">
-      <h2 id="players-title">Игроки: {players.length}</h2>
-      <ul class="players">
-        {players.map((player) => (
-          <li key={player.id}>
-            <span class="player-name">{player.name}</span>
-            {player.id === meId && <span class="tag">ты</span>}
-            {player.is_host && <span class="tag">ведущий</span>}
-            {canKick && !player.is_host && asking !== player.id && (
-              <button
-                type="button"
-                class="small"
-                aria-label={`Убрать: ${player.name}`}
-                onClick={() => setAsking(player.id)}
-              >
-                Убрать
-              </button>
-            )}
-            {asking === player.id && (
-              <div class="confirm">
-                <p>Убрать из комнаты? Вернуться в неё будет нельзя.</p>
-                <button
-                  type="button"
-                  class="small danger"
-                  disabled={busy}
-                  onClick={() => void remove(player)}
-                >
-                  Убрать
-                </button>
-                <button type="button" class="small" onClick={() => setAsking(null)}>
-                  Отмена
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      {error && (
-        <p class="error" role="alert">
-          {error.message}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function StartRound({ playerCount, wordsLeft }: { playerCount: number; wordsLeft: number }) {
-  const [notice, setNotice] = useState('');
+function StartRound({ code, playerCount, wordsLeft, run }: StartRoundProps) {
+  const { busy, error, submit, retry } = useSubmit();
   const blocker = startBlocker(playerCount, wordsLeft);
 
   return (
@@ -145,19 +96,18 @@ function StartRound({ playerCount, wordsLeft }: { playerCount: number; wordsLeft
       <button
         type="button"
         class="primary"
-        disabled={blocker !== null}
-        // impostor_start_round тратит слово, поэтому кнопка заработает вместе с экранами раунда (шаг 5).
-        onClick={() => setNotice('Раунды ещё в разработке. Слово не потрачено.')}
+        disabled={busy || blocker !== null}
+        onClick={() => void submit(() => run(() => startRound(code)))}
       >
-        Начать
+        {busy ? 'Начинаю…' : 'Начать'}
       </button>
-      <p class="hint" role="status">
-        {blocker ?? notice}
-      </p>
-      <p class={wordsLeft < FEW_WORDS ? 'hint few-words' : 'hint'}>
-        Осталось слов: {wordsLeft}
-        {wordsLeft < FEW_WORDS && '. Пора пополнить'}
-      </p>
+      {blocker && (
+        <p class="hint" role="status">
+          {blocker}
+        </p>
+      )}
+      <ActionError error={error} onRetry={retry} />
+      <WordsLeft count={wordsLeft} />
     </section>
   );
 }

@@ -89,4 +89,13 @@ describe('RoomSync', () => {
       }),
     ).rejects.toMatchObject({ code: 'host_only' });
   });
+
+  it('после отказа базы перечитывает состояние, а без связи — нет', async () => {
+    const { sync, loads } = setup();
+    const failing = (code: string) => sync.run(() => Promise.reject(new GameError(code, '')));
+    await expect(failing('network')).rejects.toMatchObject({ code: 'network' });
+    expect(loads).toHaveLength(0);
+    await expect(failing('wrong_phase')).rejects.toMatchObject({ code: 'wrong_phase' });
+    expect(loads).toHaveLength(1);
+  });
 });
