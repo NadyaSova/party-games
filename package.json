@@ -12,7 +12,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource-variable/unbounded": "^6.0.0",
+    "@fontsource-variable/golos-text": "^6.0.0",
+    "@fontsource/yeseva-one": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "preact": "^11.3.0",
     "uqr": "^0.1.3"

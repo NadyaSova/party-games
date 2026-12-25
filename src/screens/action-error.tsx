@@ -10,10 +10,10 @@ export function ActionError({ error, onRetry }: Props) {
   if (!error) return null;
   const canRetry = error.code === 'network' || error.code === 'unknown';
   return (
-    <div class="action-error" role="alert">
-      <p class="error">{error.message}</p>
+    <div class="message" role="alert">
+      <p>{error.message}</p>
       {canRetry && (
-        <button type="button" class="small" onClick={onRetry}>
+        <button type="button" class="quiet" onClick={onRetry}>
           Повторить
         </button>
       )}

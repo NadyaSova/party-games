@@ -15,22 +15,22 @@ describe('раунд', () => {
     expect(ids(waitingFor({ players, turn_order: [3, 1, 2], voted: [1] }))).toEqual([3, 2]);
   });
 
-  it('счёт: лучшие сверху, у опоздавшего нет очков за раунд', () => {
+  it('счёт: лучшие сверху, рядом голос; у опоздавшего нет ни очков за раунд, ни голоса', () => {
     const result: RoundResult = {
       outcome: 'not_caught',
       word: 'тест',
       impostor: { id: 2, name: 'Игрок 2' },
-      votes: [],
+      votes: [{ from: 1, from_name: 'Игрок 1', to: 2, to_name: 'Игрок 2' }],
       points: [
         { id: 1, name: 'Игрок 1', points: 0 },
         { id: 2, name: 'Игрок 2', points: 2 },
       ],
     };
     const rows = scoreboard({ players: [player(1, 1), player(2, 3), player(3, 0)], result });
-    expect(rows.map((row) => [row.id, row.score, row.gained])).toEqual([
-      [2, 3, 2],
-      [1, 1, 0],
-      [3, 0, null],
+    expect(rows.map((row) => [row.id, row.score, row.gained, row.votedFor])).toEqual([
+      [2, 3, 2, null],
+      [1, 1, 0, 'Игрок 2'],
+      [3, 0, null, null],
     ]);
   });
 });

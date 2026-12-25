@@ -13,10 +13,11 @@ export function waitingFor(state: Pick<VotingState, 'players' | 'turn_order' | '
   );
 }
 
-export const OUTCOME_TITLES: Record<Outcome, string> = {
-  not_caught: 'Самозванец не пойман',
-  guessed: 'Самозванец пойман, но угадал слово',
-  not_guessed: 'Самозванец пойман и не угадал слово',
+/** Заголовок в одну строку, чтобы карточка под ним не сдвигалась, и пояснение. */
+export const OUTCOMES: Record<Outcome, { title: string; note: string }> = {
+  not_caught: { title: 'Самозванец ушёл', note: 'Его не поймали' },
+  guessed: { title: 'Самозванец пойман', note: 'Слово угадано' },
+  not_guessed: { title: 'Самозванец пойман', note: 'Слово не угадано' },
 };
 
 export interface ScoreRow {
@@ -25,6 +26,8 @@ export interface ScoreRow {
   score: number;
   /** Очки за этот раунд. null — игрок зашёл посреди раунда. */
   gained: number | null;
+  /** За кого голосовал. null — не голосовал. */
+  votedFor: string | null;
 }
 
 /** Общий счёт, лучшие сверху. */
@@ -35,6 +38,7 @@ export function scoreboard(state: Pick<ResultState, 'players' | 'result'>): Scor
       name,
       score,
       gained: state.result.points.find((row) => row.id === id)?.points ?? null,
+      votedFor: state.result.votes.find((row) => row.from === id)?.to_name ?? null,
     }))
     .sort((a, b) => b.score - a.score);
 }

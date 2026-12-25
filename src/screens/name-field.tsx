@@ -5,17 +5,15 @@ interface Props {
 
 export function NameField({ value, onChange }: Props) {
   return (
-    <>
-      <label for="player-name">Твоё имя в игре</label>
-      <input
-        id="player-name"
-        class="field"
-        value={value}
-        onInput={(event) => onChange(event.currentTarget.value)}
-        maxLength={20}
-        autocomplete="nickname"
-        spellcheck={false}
-      />
-    </>
+    <input
+      class="field"
+      aria-label="Твоё имя в игре"
+      placeholder="Твоё имя в игре"
+      value={value}
+      onInput={(event) => onChange(event.currentTarget.value)}
+      maxLength={20}
+      autocomplete="nickname"
+      spellcheck={false}
+    />
   );
 }

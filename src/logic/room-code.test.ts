@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRoomCode, normalizeRoomCode, roomCodeFromUrl } from './room-code';
+import { isHostUrl, isRoomCode, normalizeRoomCode, roomCodeFromUrl } from './room-code';
 
 describe('код комнаты', () => {
   it('одинаков в русской и английской раскладке', () => {
@@ -23,5 +23,10 @@ describe('код комнаты', () => {
   it('берётся из ссылки', () => {
     expect(roomCodeFromUrl('?room=ktmp')).toBe('KTMP');
     expect(roomCodeFromUrl('')).toBe('');
+  });
+
+  it('адрес ведущего', () => {
+    expect(isHostUrl('?host')).toBe(true);
+    expect(isHostUrl('?room=KTMP')).toBe(false);
   });
 });

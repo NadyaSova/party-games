@@ -20,7 +20,7 @@ export function QrCode({ text }: { text: string }) {
       aria-label="QR-код со ссылкой на комнату"
     >
       <rect width={size} height={size} fill="#fff" />
-      <path d={path} fill="#211c33" />
+      <path d={path} fill="#12302b" />
     </svg>
   );
 }

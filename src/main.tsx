@@ -1,5 +1,6 @@
 import { render } from 'preact';
-import '@fontsource-variable/unbounded';
+import '@fontsource/yeseva-one';
+import '@fontsource-variable/golos-text';
 import { App } from './app';
 import './styles.css';
 

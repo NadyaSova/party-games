@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { amIHost, createRoom, currentSession, forgetSession, signInAsHost } from '../api';
+import { Tree } from '../art';
 import { GameError } from '../logic/errors';
 import type { RoomState } from '../logic/room';
 import { saveName, savedName } from '../saved-name';
@@ -49,59 +50,67 @@ export function HostScreen({ onCreated, onBack }: Props) {
   };
 
   const message = error && (
-    <p class="error" role="alert">
+    <p class="message" role="alert">
       {error.message}
     </p>
   );
+  const back = (
+    <button type="button" class="quiet" onClick={onBack}>
+      Назад
+    </button>
+  );
 
   return (
-    <main class="start">
+    <main class="screen entry">
+      <Tree unmasked />
       <header>
         <h1>{step === 'create' ? 'Новая комната' : 'Вход для ведущего'}</h1>
       </header>
 
       {step === 'checking' && (
-        <>
+        <div class="bottom">
           {message ?? (
-            <p class="notice" role="status">
+            <p class="message" role="status">
               Проверяю вход…
             </p>
           )}
+          {back}
           {error && (
             <button type="button" class="primary" onClick={() => void check()}>
               Повторить
             </button>
           )}
-        </>
+        </div>
       )}
 
       {step === 'login' && (
         <form
-          class="card"
+          class="bottom"
           onSubmit={(event) => {
             event.preventDefault();
             void submit(login);
           }}
         >
-          <label for="email">Почта</label>
+          {message}
           <input
-            id="email"
             class="field"
             type="email"
+            aria-label="Почта"
+            placeholder="Почта"
             autocomplete="username"
             value={email}
             onInput={(event) => setEmail(event.currentTarget.value)}
           />
-          <label for="password">Пароль</label>
           <input
-            id="password"
             class="field"
             type="password"
+            aria-label="Пароль"
+            placeholder="Пароль"
             autocomplete="current-password"
             value={password}
             onInput={(event) => setPassword(event.currentTarget.value)}
           />
-          {message}
+          {back}
           <button type="submit" class="primary" disabled={busy || !email.trim() || !password}>
             {busy ? 'Вхожу…' : 'Войти'}
           </button>
@@ -110,23 +119,20 @@ export function HostScreen({ onCreated, onBack }: Props) {
 
       {step === 'create' && (
         <form
-          class="card"
+          class="bottom"
           onSubmit={(event) => {
             event.preventDefault();
             void submit(create);
           }}
         >
-          <NameField value={name} onChange={setName} />
           {message}
+          <NameField value={name} onChange={setName} />
+          {back}
           <button type="submit" class="primary" disabled={busy || !name.trim()}>
             {busy ? 'Создаю…' : 'Создать комнату'}
           </button>
         </form>
       )}
-
-      <button type="button" class="secondary" onClick={onBack}>
-        Назад
-      </button>
     </main>
   );
 }

@@ -7,6 +7,7 @@ import type { RunAction } from '../use-room';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 import { Players } from './players';
+import { Bottom, ScreenHeader, Waiting } from './round-parts';
 import { WordsLeft } from './words-left';
 
 interface Props {
@@ -19,16 +20,15 @@ export function Lobby({ state, run }: Props) {
 
   return (
     <>
-      <header>
-        <p class="lead">Код комнаты</p>
-        <h1 class="room-code">{state.code}</h1>
-      </header>
-
-      {state.round_cancelled && (
-        <p class="cancelled" role="status">
-          Раунд отменён
-        </p>
-      )}
+      <ScreenHeader
+        title={
+          <>
+            Комната <span class="room-code">{state.code}</span>
+          </>
+        }
+      >
+        {state.round_cancelled ? 'Раунд отменён' : `Игроков: ${players.length}`}
+      </ScreenHeader>
 
       <Invite code={state.code} />
 
@@ -42,7 +42,7 @@ export function Lobby({ state, run }: Props) {
           run={run}
         />
       ) : (
-        <p class="notice">Ждём, когда ведущий начнёт раунд</p>
+        <Waiting>Ждём, когда ведущий начнёт раунд</Waiting>
       )}
     </>
   );
@@ -62,12 +62,9 @@ function Invite({ code }: { code: string }) {
   };
 
   return (
-    <section class="card invite" aria-label="Пригласить игроков">
+    <section class="invite" aria-label="Пригласить игроков">
       <QrCode text={link} />
-      <button type="button" class="secondary" onClick={() => void copy()}>
-        {result === 'copied' ? 'Ссылка скопирована' : 'Скопировать ссылку'}
-      </button>
-      {result === 'failed' && (
+      {result === 'failed' ? (
         <input
           class="field"
           readOnly
@@ -75,6 +72,10 @@ function Invite({ code }: { code: string }) {
           aria-label="Ссылка на комнату"
           onFocus={(event) => event.currentTarget.select()}
         />
+      ) : (
+        <button type="button" class="quiet" onClick={() => void copy()}>
+          {result === 'copied' ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+        </button>
       )}
     </section>
   );
@@ -92,7 +93,10 @@ function StartRound({ code, playerCount, wordsLeft, run }: StartRoundProps) {
   const blocker = startBlocker(playerCount, wordsLeft);
 
   return (
-    <section class="start-round">
+    <Bottom>
+      <ActionError error={error} onRetry={retry} />
+      {blocker && <p role="status">{blocker}</p>}
+      {wordsLeft > 0 && <WordsLeft count={wordsLeft} />}
       <button
         type="button"
         class="primary"
@@ -101,13 +105,6 @@ function StartRound({ code, playerCount, wordsLeft, run }: StartRoundProps) {
       >
         {busy ? 'Начинаю…' : 'Начать'}
       </button>
-      {blocker && (
-        <p class="hint" role="status">
-          {blocker}
-        </p>
-      )}
-      <ActionError error={error} onRetry={retry} />
-      <WordsLeft count={wordsLeft} />
-    </section>
+    </Bottom>
   );
 }

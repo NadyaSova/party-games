@@ -1,9 +1,17 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { kick } from '../api';
+import { Toy } from '../art';
 import type { Player } from '../logic/room';
+import { assignToys } from '../logic/toys';
 import type { RunAction } from '../use-room';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
+
+/** Номер игрушки по id игрока. Кого уже нет в комнате, тоже получает игрушку. */
+export function useToys(players: Player[]): (id: number) => number {
+  const toys = useMemo(() => assignToys(players.map(({ id }) => id)), [players]);
+  return (id) => toys.get(id) ?? id;
+}
 
 interface Props {
   players: Player[];
@@ -16,6 +24,7 @@ interface Props {
 export function Players({ players, meId, canKick, code, run }: Props) {
   const [asking, setAsking] = useState<number | null>(null);
   const { busy, error, submit, retry } = useSubmit();
+  const toyOf = useToys(players);
 
   const remove = (player: Player) =>
     submit(async () => {
@@ -24,18 +33,20 @@ export function Players({ players, meId, canKick, code, run }: Props) {
     });
 
   return (
-    <section class="card" aria-labelledby="players-title">
-      <h2 id="players-title">Игроки: {players.length}</h2>
-      <ul class="players">
+    <>
+      <ul class="rows" aria-label="Игроки">
         {players.map((player) => (
           <li key={player.id}>
-            <span class="player-name">{player.name}</span>
-            {player.id === meId && <span class="tag">ты</span>}
-            {player.is_host && <span class="tag">ведущий</span>}
+            <Toy toy={toyOf(player.id)} />
+            <span class="name">
+              {player.name}
+              {player.id === meId && ' (ты)'}
+              {player.is_host && ', ведущий'}
+            </span>
             {canKick && !player.is_host && asking !== player.id && (
               <button
                 type="button"
-                class="small"
+                class="quiet end"
                 aria-label={`Убрать: ${player.name}`}
                 onClick={() => setAsking(player.id)}
               >
@@ -45,16 +56,16 @@ export function Players({ players, meId, canKick, code, run }: Props) {
             {asking === player.id && (
               <div class="confirm">
                 <p>Убрать из комнаты? Вернуться в неё будет нельзя.</p>
+                <button type="button" class="quiet" onClick={() => setAsking(null)}>
+                  Отмена
+                </button>
                 <button
                   type="button"
-                  class="small danger"
+                  class="primary"
                   disabled={busy}
                   onClick={() => void remove(player)}
                 >
                   Убрать
-                </button>
-                <button type="button" class="small" onClick={() => setAsking(null)}>
-                  Отмена
                 </button>
               </div>
             )}
@@ -62,6 +73,6 @@ export function Players({ players, meId, canKick, code, run }: Props) {
         ))}
       </ul>
       <ActionError error={error} onRetry={retry} />
-    </section>
+    </>
   );
 }

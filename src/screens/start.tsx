@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import { Faces } from '../faces';
+import { useRef, useState } from 'preact/hooks';
+import { Tree } from '../art';
 import { ROOM_CODE_LENGTH, isRoomCode, normalizeRoomCode } from '../logic/room-code';
 
 interface Props {
@@ -11,54 +11,48 @@ interface Props {
 
 export function StartScreen({ initialCode, notice, onCode, onHost }: Props) {
   const [code, setCode] = useState(initialCode);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <main class="start">
+    <main class="screen entry">
+      <Tree onBall={onHost} />
       <header>
-        <Faces />
-        <h1>Самозванец</h1>
-        <p class="lead">Все знают слово, кроме одного. Найдите его по подсказкам.</p>
+        <h1 class="game-title">Самозванец</h1>
+        <p>Все знают слово, кроме одного. Найдите его по подсказкам.</p>
       </header>
 
-      {notice && (
-        <p class="notice" role="alert">
-          {notice}
-        </p>
-      )}
-
       <form
-        class="card"
+        class="bottom"
         onSubmit={(event) => {
           event.preventDefault();
           if (isRoomCode(code)) onCode(code);
+          else inputRef.current?.focus();
         }}
       >
-        <label for="room-code">Код комнаты</label>
+        {notice && (
+          <p class="message" role="alert">
+            {notice}
+          </p>
+        )}
         <input
-          id="room-code"
-          class="code"
+          ref={inputRef}
+          class="field code"
           value={code}
           onInput={(event) => {
             const next = normalizeRoomCode(event.currentTarget.value);
             event.currentTarget.value = next;
             setCode(next);
           }}
-          aria-describedby="room-code-hint"
+          aria-label={`Код комнаты, ${ROOM_CODE_LENGTH} буквы`}
+          placeholder={`Код комнаты, ${ROOM_CODE_LENGTH} буквы`}
           autocomplete="off"
           autocapitalize="characters"
           spellcheck={false}
         />
-        <p id="room-code-hint" class="hint">
-          {ROOM_CODE_LENGTH} буквы от ведущего, раскладка любая
-        </p>
-        <button type="submit" class="primary" disabled={!isRoomCode(code)}>
+        <button type="submit" class="primary">
           Войти в комнату
         </button>
       </form>
-
-      <button type="button" class="secondary" onClick={onHost}>
-        Я ведущий
-      </button>
     </main>
   );
 }

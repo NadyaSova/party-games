@@ -1,34 +1,39 @@
 import { openVoting } from '../api';
+import { Toy } from '../art';
 import type { CluesState } from '../logic/room';
 import { playersByIds } from '../logic/round';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
-import { ManagePlayers, MyCard, RoundHeader, type PhaseProps } from './round-parts';
+import { useToys } from './players';
+import { Bottom, ManagePlayers, MyCard, ScreenHeader, Waiting, type PhaseProps } from './round-parts';
 
 export function Clues({ state, run }: PhaseProps<CluesState>) {
   const { me, code } = state;
   const { busy, error, submit, retry } = useSubmit();
+  const toyOf = useToys(state.players);
 
   return (
     <>
-      <RoundHeader round={state.round}>Подсказки</RoundHeader>
+      <ScreenHeader title="Подсказки">Раунд {state.round}. Говорите по очереди вслух</ScreenHeader>
       <MyCard card={state.card} />
 
-      <section class="card" aria-labelledby="order-title">
-        <h2 id="order-title">Говорите по очереди вслух</h2>
-        <ol class="order">
-          {playersByIds(state.players, state.turn_order).map((player, index) => (
-            <li key={player.id} class={index === 0 ? 'first' : ''}>
-              <span class="player-name">{player.name}</span>
-              {player.id === me.id && <span class="tag">ты</span>}
-              {index === 0 && <span class="tag">начинает</span>}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ol class="rows spread" aria-label="Очередь">
+        {playersByIds(state.players, state.turn_order).map((player, index) => (
+          <li key={player.id}>
+            <Toy toy={toyOf(player.id)} />
+            <span class="name">
+              {player.name}
+              {player.id === me.id && ' (ты)'}
+              {index === 0 && ' начинает'}
+            </span>
+          </li>
+        ))}
+      </ol>
 
       {me.is_host ? (
-        <>
+        <Bottom>
+          <ActionError error={error} onRetry={retry} />
+          <ManagePlayers state={state} run={run} />
           <button
             type="button"
             class="primary"
@@ -37,12 +42,10 @@ export function Clues({ state, run }: PhaseProps<CluesState>) {
           >
             {busy ? 'Открываю…' : 'Открыть голосование'}
           </button>
-          <ActionError error={error} onRetry={retry} />
-        </>
+        </Bottom>
       ) : (
-        <p class="notice">Когда все скажут подсказки, ведущий откроет голосование</p>
+        <Waiting>Когда все скажут подсказки, ведущий откроет голосование</Waiting>
       )}
-      <ManagePlayers state={state} run={run} />
     </>
   );
 }

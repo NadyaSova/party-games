@@ -307,21 +307,6 @@ begin
   end if;
 end $$;
 
--- Закрывает голосование, если проголосовали все участники раунда.
-create function private.impostor_close_if_all_voted(p_room uuid) returns void
-language plpgsql set search_path = ''
-as $$
-declare
-  v_round public.impostor_rounds;
-begin
-  select * into v_round from public.impostor_rounds
-    where room_id = p_room order by number desc limit 1;
-  if (select count(*) from public.impostor_votes where round_id = v_round.id)
-     >= cardinality(v_round.turn_order) then
-    perform private.impostor_finish_voting(p_room);
-  end if;
-end $$;
-
 -- Убирает игрока из комнаты. Если убрали самозванца посреди раунда, раунд отменяется без очков.
 create function private.impostor_remove_player(p_room uuid, p_player bigint) returns void
 language plpgsql set search_path = ''
@@ -338,7 +323,6 @@ begin
     if v_round.impostor_id = p_player then
       update public.impostor_rounds set outcome = 'cancelled', result = null where id = v_round.id;
       update public.impostor_rooms set phase = 'lobby' where id = p_room;
-      v_phase := 'lobby';
     else
       update public.impostor_rounds set turn_order = array_remove(turn_order, p_player)
         where id = v_round.id;
@@ -347,10 +331,7 @@ begin
 
   delete from public.impostor_players where id = p_player and room_id = p_room;
 
-  -- Голоса убранного и голоса за него удалились вместе с ним: возможно, ждать больше некого.
-  if v_phase = 'voting' then
-    perform private.impostor_close_if_all_voted(p_room);
-  end if;
+  -- Голоса убранного и голоса за него удалились вместе с ним.
   perform private.impostor_notify(p_room);
 end $$;
 
@@ -383,7 +364,6 @@ revoke execute on function
   private.impostor_view(uuid, uuid),
   private.impostor_finish_round(uuid, text),
   private.impostor_finish_voting(uuid),
-  private.impostor_close_if_all_voted(uuid),
   private.impostor_remove_player(uuid, bigint),
   private.impostor_cleanup()
   from public, anon, authenticated;
@@ -563,18 +543,25 @@ begin
     values (v_round.id, v_me, target)
     on conflict (round_id, voter_id) do update set target_id = excluded.target_id;
 
-  perform private.impostor_close_if_all_voted(v_room.id);
   perform private.impostor_notify(v_room.id);
   return private.impostor_view(v_room.id, auth.uid());
 end $$;
 
+-- Само голосование не закрывается: итог открывает ведущий, и только когда проголосовали все.
 create function public.impostor_close_voting(code text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_room public.impostor_rooms := private.impostor_lock_room(code, true);
+  v_round public.impostor_rounds;
 begin
   perform private.impostor_need_phase(v_room, 'voting');
+  select * into v_round from public.impostor_rounds
+    where room_id = v_room.id order by number desc limit 1;
+  if (select count(*) from public.impostor_votes where round_id = v_round.id)
+     < cardinality(v_round.turn_order) then
+    perform private.impostor_fail('votes_missing', 'Ещё не все проголосовали');
+  end if;
   perform private.impostor_finish_voting(v_room.id);
   perform private.impostor_notify(v_room.id);
   return private.impostor_view(v_room.id, auth.uid());

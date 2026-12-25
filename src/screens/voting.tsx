@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks';
 import { closeVoting, vote } from '../api';
+import { Toy } from '../art';
 import type { VotingState } from '../logic/room';
 import { playersByIds, waitingFor } from '../logic/round';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
-import { ManagePlayers, MyCard, RoundHeader, type PhaseProps } from './round-parts';
+import { useToys } from './players';
+import { Bottom, ManagePlayers, MyCard, ScreenHeader, Waiting, type PhaseProps } from './round-parts';
 
 export function Voting({ state, run }: PhaseProps<VotingState>) {
   const { me, code } = state;
@@ -15,6 +17,8 @@ export function Voting({ state, run }: PhaseProps<VotingState>) {
 
   const chosen = sending ?? state.my_vote;
   const waiting = waitingFor(state);
+  const everyoneVoted = waiting.length === 0;
+  const toyOf = useToys(state.players);
   const candidates = playersByIds(state.players, state.turn_order).filter(({ id }) => id !== me.id);
 
   const choose = (target: number) =>
@@ -29,53 +33,55 @@ export function Voting({ state, run }: PhaseProps<VotingState>) {
 
   return (
     <>
-      <RoundHeader round={state.round}>Голосование</RoundHeader>
-
-      {state.in_round && (
-        <section class="card" aria-labelledby="vote-title">
-          <h2 id="vote-title">Кто самозванец?</h2>
-          <div class="vote-grid">
-            {candidates.map((player) => (
-              <button
-                key={player.id}
-                type="button"
-                class="vote"
-                aria-pressed={chosen === player.id}
-                onClick={() => void choose(player.id)}
-              >
-                <span class="player-name">{player.name}</span>
-                {chosen === player.id && <span class="vote-mark">твой голос</span>}
-              </button>
-            ))}
-          </div>
-          <p class="hint">Голос можно менять, пока голосование открыто</p>
-          <ActionError error={voting.error} onRetry={voting.retry} />
-        </section>
-      )}
-
-      <section class="progress" role="status">
-        <p>
-          Проголосовали: {state.turn_order.length - waiting.length} из {state.turn_order.length}
-        </p>
-        {waiting.length > 0 && <p>Ждём: {waiting.map(({ name }) => name).join(', ')}</p>}
-      </section>
-
+      <ScreenHeader title="Кто самозванец?">
+        {state.in_round ? 'Выбери игрушку. Голос можно менять' : `Раунд ${state.round}. Идёт голосование`}
+      </ScreenHeader>
       <MyCard card={state.card} />
 
-      {me.is_host && (
-        <>
+      {state.in_round && (
+        <div class="vote-grid" role="group" aria-label="Кто самозванец?">
+          {candidates.map((player) => (
+            <button
+              key={player.id}
+              type="button"
+              class="vote"
+              aria-pressed={chosen === player.id}
+              onClick={() => void choose(player.id)}
+            >
+              <Toy toy={toyOf(player.id)} masked={chosen === player.id} />
+              <span class="name">{player.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <ActionError error={voting.error} onRetry={voting.retry} />
+
+      <p class="progress" role="status">
+        {everyoneVoted
+          ? 'Проголосовали все'
+          : `Проголосовали ${state.turn_order.length - waiting.length} из ${state.turn_order.length}. Ждём: ${waiting.map(({ name }) => name).join(', ')}`}
+      </p>
+
+      {me.is_host ? (
+        <Bottom>
+          <ActionError error={closing.error} onRetry={closing.retry} />
+          <ManagePlayers state={state} run={run} />
           <button
             type="button"
-            class="secondary"
-            disabled={closing.busy}
+            class="primary"
+            disabled={closing.busy || !everyoneVoted}
             onClick={() => void closing.submit(() => run(() => closeVoting(code)))}
           >
-            {closing.busy ? 'Закрываю…' : 'Закрыть голосование'}
+            {closing.busy ? 'Открываю…' : 'Узнать результат'}
           </button>
-          <ActionError error={closing.error} onRetry={closing.retry} />
-        </>
+        </Bottom>
+      ) : (
+        <Waiting>
+          {everyoneVoted
+            ? 'Ждём, когда ведущий откроет результат'
+            : 'Когда проголосуют все, ведущий откроет результат'}
+        </Waiting>
       )}
-      <ManagePlayers state={state} run={run} />
     </>
   );
 }

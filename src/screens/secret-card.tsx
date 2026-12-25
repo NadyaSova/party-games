@@ -27,7 +27,7 @@ export function SecretCard({ card }: { card: Card }) {
   return (
     <button
       type="button"
-      class="secret"
+      class="panel secret"
       onPointerDown={(event) => {
         if (event.button === 0) setOpen(true);
       }}
@@ -51,8 +51,8 @@ export function SecretCard({ card }: { card: Card }) {
       onKeyUp={hide}
       onBlur={hide}
     >
-      <span class="secret-title">{open ? title : 'Твоя карточка'}</span>
-      <span class="secret-note">{open ? note : 'Нажми и держи, чтобы посмотреть'}</span>
+      <span class="big">{open ? title : 'Твоя карточка'}</span>
+      <span>{open ? note : 'Нажми и держи, чтобы посмотреть'}</span>
     </button>
   );
 }

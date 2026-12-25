@@ -2,8 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { currentSession, forgetSession, roomState } from './api';
 import { toGameError, type GameError } from './logic/errors';
 import type { RoomState } from './logic/room';
-import { isRoomCode, roomCodeFromUrl } from './logic/room-code';
-import { roomPath } from './room-link';
+import { isHostUrl, isRoomCode, roomCodeFromUrl } from './logic/room-code';
+import { hostPath, roomPath } from './room-link';
 import { HostScreen } from './screens/host';
 import { JoinScreen } from './screens/join';
 import { RoomScreen } from './screens/room';
@@ -19,7 +19,8 @@ type Screen =
 
 function firstScreen(): Screen {
   const code = roomCodeFromUrl(location.search);
-  return isRoomCode(code) ? { name: 'opening', code } : { name: 'start', code };
+  if (isRoomCode(code)) return { name: 'opening', code };
+  return isHostUrl(location.search) ? { name: 'host' } : { name: 'start', code };
 }
 
 export function App() {
@@ -33,6 +34,12 @@ export function App() {
   const toStart = (notice?: string) => {
     history.replaceState(null, '', roomPath());
     setScreen(notice ? { name: 'start', notice } : { name: 'start' });
+  };
+
+  // Адрес ведущего остаётся в строке браузера: его можно сохранить в закладки.
+  const toHost = () => {
+    history.replaceState(null, '', hostPath());
+    setScreen({ name: 'host' });
   };
 
   const openingCode = screen.name === 'opening' ? screen.code : null;
@@ -67,21 +74,21 @@ export function App() {
           initialCode={screen.code ?? ''}
           notice={screen.notice ?? ''}
           onCode={(code) => setScreen({ name: 'opening', code })}
-          onHost={() => setScreen({ name: 'host' })}
+          onHost={toHost}
         />
       );
     case 'opening':
       return (
-        <main class="start">
-          <p class="notice" role="status">
+        <main class="screen centered">
+          <p role="status">
             Открываю комнату…
           </p>
         </main>
       );
     case 'offline':
       return (
-        <main class="start">
-          <p class="notice" role="alert">
+        <main class="screen centered">
+          <p role="alert">
             {screen.message}
           </p>
           <button

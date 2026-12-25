@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { Twig } from '../art';
 import type { GameError } from '../logic/errors';
 import type { RoomState } from '../logic/room';
 import { useRoom, type RunAction } from '../use-room';
@@ -20,11 +21,12 @@ export function RoomScreen({ initial, onGone }: Props) {
   useEffect(() => window.scrollTo(0, 0), [state.phase]);
 
   return (
-    <main class="start room">
+    <main class="screen">
+      <Twig />
       {stale && (
         <div class="stale" role="status">
           <span>Нет связи, пробую снова…</span>
-          <button type="button" class="small" onClick={refresh}>
+          <button type="button" class="quiet" onClick={refresh}>
             Повторить
           </button>
         </div>

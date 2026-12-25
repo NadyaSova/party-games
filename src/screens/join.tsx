@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { joinRoom } from '../api';
+import { Tree } from '../art';
 import { GameError } from '../logic/errors';
 import type { RoomState } from '../logic/room';
 import { saveName, savedName } from '../saved-name';
@@ -30,39 +31,39 @@ export function JoinScreen({ code, notice, onJoined, onKicked, onBack }: Props) 
   };
 
   return (
-    <main class="start">
+    <main class="screen entry">
+      <Tree />
       <header>
-        <p class="lead">Комната</p>
-        <h1 class="room-code">{code}</h1>
+        <h1>
+          Комната <span class="room-code">{code}</span>
+        </h1>
       </header>
 
-      {notice && !error && (
-        <p class="notice" role="status">
-          {notice}
-        </p>
-      )}
-
       <form
-        class="card"
+        class="bottom"
         onSubmit={(event) => {
           event.preventDefault();
           void submit(join);
         }}
       >
-        <NameField value={name} onChange={setName} />
+        {notice && !error && (
+          <p class="message" role="status">
+            {notice}
+          </p>
+        )}
         {error && (
-          <p class="error" role="alert">
+          <p class="message" role="alert">
             {error.message}
           </p>
         )}
+        <NameField value={name} onChange={setName} />
+        <button type="button" class="quiet" onClick={onBack}>
+          Ввести другой код
+        </button>
         <button type="submit" class="primary" disabled={busy || !name.trim()}>
           {busy ? 'Вхожу…' : 'Войти'}
         </button>
       </form>
-
-      <button type="button" class="secondary" onClick={onBack}>
-        Ввести другой код
-      </button>
     </main>
   );
 }

@@ -24,3 +24,8 @@ export function isRoomCode(code: string): boolean {
 export function roomCodeFromUrl(search: string): string {
   return normalizeRoomCode(new URLSearchParams(search).get('room') ?? '');
 }
+
+/** Отдельный адрес ведущего: …/party-games/?host. */
+export function isHostUrl(search: string): boolean {
+  return new URLSearchParams(search).has('host');
+}
