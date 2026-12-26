@@ -379,11 +379,19 @@ button {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  padding-block: 8px; /* маска и категория в две строки не делают карточку выше */
   text-align: center;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+.mask {
+  display: block;
+  flex: none;
+  width: 84px;
+  height: 28px;
 }
 
 .late {

@@ -19,7 +19,7 @@ npm run dev
 
 Схема — `supabase/schema.sql`, миграции `impostor_game`,
 `impostor_kicked_cannot_rejoin`, `impostor_voting_closed_by_host`, `impostor_choose_toy`,
-`impostor_two_points_for_catch`, `impostor_finish_game` и `impostor_rename` в общем проекте Supabase. Браузер не читает таблицы,
+`impostor_two_points_for_catch`, `impostor_finish_game`, `impostor_rename` и `impostor_category_for_all` в общем проекте Supabase. Браузер не читает таблицы,
 только вызывает функции (`supabase.rpc`), все для вошедших пользователей:
 
 | Функция | Кто | Что делает |
@@ -45,7 +45,7 @@ npm run dev
   у ведущего ещё `words_left`;
 - lobby: `round_cancelled` — последний раунд отменён, потому что убрали самозванца;
 - clues, voting, guess, result: `round`, `turn_order` (id игроков), `in_round` (`false` у опоздавших);
-- clues, voting, guess: `card` — `{role: 'player', word}` или `{role: 'impostor', category}`; у опоздавших её нет;
+- clues, voting, guess: `card` — `{role: 'player', word, category}` или `{role: 'impostor', category}`; у опоздавших её нет;
 - voting: `voted` (id проголосовавших) и `my_vote`;
 - guess: `caught` (`id`, `name`) — кого поймали;
 - result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`;
@@ -97,6 +97,9 @@ QR-код и ссылку видит только ведущий. Миграци
 **Исправление имени написано 26.12.2026.** Карандаш у имени есть при выборе игрушки до входа и в своей строке счёта после раунда.
 Проверено тестами и в браузере на поддельной базе: 360 px, занятое и длинное имя.
 Миграция `impostor_rename` в настоящей базе уже применена.
+
+**Категория на всех карточках и маска у самозванца сделаны 26.12.2026.** Проверено тестами и видом карточки в браузере на 360 px.
+Миграция `impostor_category_for_all` в настоящей базе уже применена, раунд с ней не сыгран.
 
 Не проверено: партия на сайте с настоящей базой и настоящими телефонами.
 

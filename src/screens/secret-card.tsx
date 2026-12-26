@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
+import { MaskSign } from '../art';
 import type { Card } from '../logic/room';
 
 /**
  * Карточка открыта, только пока палец на ней. Закрытая не содержит слова вообще.
- * У самозванца она той же формы и цвета, что у всех: издалека их не отличить.
+ * У самозванца она той же формы и цвета, что у всех, но в открытой над текстом маска.
  */
 export function SecretCard({ card }: { card: Card }) {
   const [open, setOpen] = useState(false);
@@ -19,10 +20,7 @@ export function SecretCard({ card }: { card: Card }) {
     };
   }, []);
 
-  const [title, note] =
-    card.role === 'impostor'
-      ? ['Ты самозванец', `Категория: ${card.category}`]
-      : [card.word, 'Это секретное слово'];
+  const impostor = card.role === 'impostor';
 
   return (
     <button
@@ -51,8 +49,9 @@ export function SecretCard({ card }: { card: Card }) {
       onKeyUp={hide}
       onBlur={hide}
     >
-      <span class="big">{open ? title : 'Твоя карточка'}</span>
-      <span>{open ? note : 'Нажми и держи, чтобы посмотреть'}</span>
+      {open && impostor && <MaskSign />}
+      <span class="big">{open ? (impostor ? 'Ты самозванец' : card.word) : 'Твоя карточка'}</span>
+      <span>{open ? `Категория: ${card.category}` : 'Нажми и держи, чтобы посмотреть'}</span>
     </button>
   );
 }

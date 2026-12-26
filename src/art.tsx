@@ -131,6 +131,13 @@ const Mask = () => (
   </g>
 );
 
+/** Маска без игрушки: на карточке самозванца. */
+export const MaskSign = () => (
+  <svg class="mask" viewBox="-32 33 64 21" aria-hidden="true">
+    <Mask />
+  </svg>
+);
+
 /** Маска сдвинута на лоб: ведущего узнали. */
 const MaskUp = () => (
   <>

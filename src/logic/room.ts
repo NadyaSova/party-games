@@ -30,7 +30,7 @@ interface RoundCommon extends CommonState {
   in_round: boolean;
 }
 
-export type Card = { role: 'player'; word: string } | { role: 'impostor'; category: string };
+export type Card = { role: 'player'; word: string; category: string } | { role: 'impostor'; category: string };
 
 interface ActiveRound extends RoundCommon {
   /** Нет у того, кто зашёл посреди раунда. */

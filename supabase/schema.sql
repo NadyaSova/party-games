@@ -226,7 +226,7 @@ begin
     v_state := v_state || jsonb_build_object('card', (
       select case when v_round.impostor_id = v_me.id
         then jsonb_build_object('role', 'impostor', 'category', w.category)
-        else jsonb_build_object('role', 'player', 'word', w.word) end
+        else jsonb_build_object('role', 'player', 'word', w.word, 'category', w.category) end
       from public.impostor_words w where w.id = v_round.word_id));
   end if;
 
