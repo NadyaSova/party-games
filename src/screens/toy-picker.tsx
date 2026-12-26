@@ -1,5 +1,6 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { NoToy, Pencil, Toy } from '../art';
+import { NoToy, Toy } from '../art';
 import type { GameError } from '../logic/errors';
 import { TOY_NAMES, garlands } from '../logic/toys';
 import { Bottom } from './round-parts';
@@ -16,12 +17,12 @@ interface Props {
   busyText: string;
   error: GameError | null;
   onChoose: (toy: number) => void;
-  /** Только до входа в комнату: вернуться к имени и исправить его. */
-  onEditName?: () => void;
+  /** Карандаш рядом с именем: до входа возвращает к вводу имени, в комнате открывает окно. */
+  pencil: ComponentChildren;
 }
 
 /** Выбор игрушки. Если выбранную забрал кто-то другой, просит выбрать ещё раз. */
-export function ToyPicker({ name, taken, current, busy, busyText, error, onChoose, onEditName }: Props) {
+export function ToyPicker({ name, taken, current, busy, busyText, error, onChoose, pencil }: Props) {
   const [picked, setPicked] = useState<number | null>(current ?? null);
   const lost = picked !== null && taken.includes(picked);
   const toy = lost ? null : picked;
@@ -36,17 +37,7 @@ export function ToyPicker({ name, taken, current, busy, busyText, error, onChoos
         <div class="chosen">{toy === null ? <NoToy /> : <Toy toy={toy} />}</div>
         <p class="big">
           {name}
-          {onEditName && (
-            <button
-              type="button"
-              class="edit-name"
-              aria-label="Исправить имя"
-              disabled={busy}
-              onClick={onEditName}
-            >
-              <Pencil />
-            </button>
-          )}
+          {pencil}
         </p>
       </header>
 

@@ -6,6 +6,7 @@ import type { RoomState } from '../logic/room';
 import { saveName, savedName } from '../saved-name';
 import { useSubmit } from '../use-submit';
 import { NameField } from './name-field';
+import { EditName } from './rename';
 import { ToyPicker } from './toy-picker';
 
 const POLL_MS = 3000;
@@ -83,7 +84,7 @@ export function JoinScreen({ code, notice, onJoined, onKicked, onBack }: Props) 
           busyText="Вхожу…"
           error={error}
           onChoose={(toy) => void submit(() => join(toy))}
-          onEditName={() => void submit(async () => setStep('name'))}
+          pencil={<EditName disabled={busy} onClick={() => void submit(async () => setStep('name'))} />}
         />
       </main>
     );

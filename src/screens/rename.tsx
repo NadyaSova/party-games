@@ -7,13 +7,22 @@ import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 import { NameField } from './name-field';
 
+/** Карандаш рядом с именем. */
+export function EditName({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" class="edit-name" aria-label="Исправить имя" disabled={disabled} onClick={onClick}>
+      <Pencil />
+    </button>
+  );
+}
+
 interface Props {
   code: string;
   name: string;
   run: RunAction;
 }
 
-/** Карандаш рядом со своим именем открывает окно, где его можно исправить. */
+/** В комнате карандаш открывает окно, где игрок исправляет своё имя. */
 export function Rename({ code, name, run }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState(name);
@@ -38,9 +47,7 @@ export function Rename({ code, name, run }: Props) {
 
   return (
     <>
-      <button type="button" class="edit-name" aria-label="Исправить имя" onClick={open}>
-        <Pencil />
-      </button>
+      <EditName onClick={open} />
       <dialog ref={dialogRef} class="manage finish" aria-labelledby="rename-title">
         <form
           onSubmit={(event) => {

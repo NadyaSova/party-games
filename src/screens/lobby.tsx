@@ -9,6 +9,7 @@ import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 import { FinishGame } from './finish-game';
 import { Players } from './players';
+import { Rename } from './rename';
 import { Bottom, ScreenHeader, Waiting } from './round-parts';
 import { ToyPicker } from './toy-picker';
 import { WordsLeft } from './words-left';
@@ -75,6 +76,7 @@ function ChangeToy({ state, run, onDone }: Props & { onDone: () => void }) {
       busy={busy}
       busyText="Меняю…"
       error={error}
+      pencil={<Rename code={state.code} name={state.me.name} run={run} />}
       onChoose={(toy) =>
         void submit(async () => {
           if (toy !== mine) await run(() => setToy(state.code, toy));

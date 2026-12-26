@@ -6,6 +6,7 @@ import type { RoomState } from '../logic/room';
 import { saveName, savedName } from '../saved-name';
 import { useSubmit } from '../use-submit';
 import { NameField } from './name-field';
+import { EditName } from './rename';
 import { ToyPicker } from './toy-picker';
 
 interface Props {
@@ -61,7 +62,7 @@ export function HostScreen({ onCreated, onBack }: Props) {
           busyText="Создаю…"
           error={error}
           onChoose={(toy) => void submit(() => create(toy))}
-          onEditName={() => void submit(async () => setStep('create'))}
+          pencil={<EditName disabled={busy} onClick={() => void submit(async () => setStep('create'))} />}
         />
       </main>
     );

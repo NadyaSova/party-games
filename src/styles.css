@@ -482,6 +482,9 @@ button {
 
 /* Карандаш у имени: нажать легко, но строка выше не становится. */
 .edit-name {
+  position: relative;
+  top: -2px;
+  left: 4px;
   display: inline-grid;
   place-items: center;
   width: 44px;
@@ -493,8 +496,8 @@ button {
 }
 
 .pencil {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   fill: none;
   stroke: currentcolor;
   stroke-width: 2;
@@ -591,7 +594,7 @@ button {
 }
 
 /* Сообщению нужно место, а показывать здесь всё равно нечего. */
-.picker:has(.message) .chosen {
+.picker:has(.bottom .message) .chosen {
   display: none;
 }
 
@@ -767,6 +770,14 @@ button {
   border: 2px solid #6fa294;
   border-radius: 20px;
   text-align: left;
+  /* Окно с именем лежит внутри крупной строки, а текст в нём обычный. */
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.manage p {
+  margin-top: 0;
 }
 
 .manage::backdrop {
