@@ -14,21 +14,24 @@ export function Clues({ state, run }: PhaseProps<CluesState>) {
 
   return (
     <>
-      <ScreenHeader title="Подсказки">Раунд {state.round}. Говорите по очереди вслух</ScreenHeader>
+      <ScreenHeader title={`Раунд ${state.round}`} />
       <MyCard card={state.card} />
 
-      <ol class="rows spread" aria-label="Очередь">
-        {playersByIds(state.players, state.turn_order).map((player, index) => (
-          <li key={player.id}>
-            <Toy toy={toyOf(player.id)} />
-            <span class="name">
-              {player.name}
-              {player.id === me.id && ' (ты)'}
-              {index === 0 && ' начинает'}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <section class="turns" aria-labelledby="turns-title">
+        <h2 id="turns-title">Порядок ходов</h2>
+        <ol class="rows spread" aria-labelledby="turns-title">
+          {playersByIds(state.players, state.turn_order).map((player, index) => (
+            <li key={player.id}>
+              <Toy toy={toyOf(player.id)} />
+              <span class="name">
+                {player.name}
+                {player.id === me.id && ' (ты)'}
+                {index === 0 && ' начинает'}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {me.is_host ? (
         <Bottom>

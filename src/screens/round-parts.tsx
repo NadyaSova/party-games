@@ -10,12 +10,12 @@ export interface PhaseProps<S> {
   run: RunAction;
 }
 
-/** Заголовок и одна строка под ним: на всех экранах одной высоты, чтобы карточка не сдвигалась. */
-export function ScreenHeader({ title, children }: { title: ComponentChildren; children: ComponentChildren }) {
+/** Заголовок и, если нужна, одна строка под ним. */
+export function ScreenHeader({ title, children }: { title: ComponentChildren; children?: ComponentChildren }) {
   return (
     <header>
       <h1>{title}</h1>
-      <p>{children}</p>
+      {children && <p>{children}</p>}
     </header>
   );
 }

@@ -16,8 +16,8 @@ export function winners(players: Player[]): Player[] {
   return players.filter(({ score }) => score === top);
 }
 
-/** «Аня победил!», «Аня и Боря победили!», «Аня, Боря и Вера победили!» */
+/** «Победитель: Аня», «Победители: Аня и Боря», «Победители: Аня, Боря и Вера». */
 export function victoryTitle(names: string[]): string {
-  if (names.length === 1) return `${names[0]} победил!`;
-  return `${names.slice(0, -1).join(', ')} и ${names.at(-1)} победили!`;
+  if (names.length === 1) return `Победитель: ${names[0]}`;
+  return `Победители: ${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
 }
