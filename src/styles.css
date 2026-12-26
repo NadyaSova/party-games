@@ -394,16 +394,37 @@ button {
   text-wrap: balance;
 }
 
-.reveal {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px 8px 20px;
+/* Итог раунда всегда в одну строку: на узком экране буквы чуть мельче. */
+.outcome {
+  font-size: min(1rem, 4.2vw);
+  white-space: nowrap;
 }
 
-.reveal dl {
+/* Результат: сверху самозванец на красном, снизу слово на светлом. */
+.reveal {
+  flex: none;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.unmasked {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--card-height);
+  padding: 10px 16px;
+  background: var(--red);
+}
+
+.who {
   min-width: 0;
+}
+
+.answer {
+  padding: 10px 16px 12px;
+  color: var(--ink);
+  background: var(--light);
+  text-align: center;
 }
 
 .medal {

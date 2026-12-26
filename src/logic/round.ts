@@ -13,11 +13,11 @@ export function waitingFor(state: Pick<VotingState, 'players' | 'turn_order' | '
   );
 }
 
-/** Заголовок в одну строку, чтобы карточка под ним не сдвигалась, и пояснение. */
-export const OUTCOMES: Record<Outcome, { title: string; note: string }> = {
-  not_caught: { title: 'Самозванец ушёл', note: 'Его не поймали' },
-  guessed: { title: 'Самозванец пойман', note: 'Слово угадано' },
-  not_guessed: { title: 'Самозванец пойман', note: 'Слово не угадано' },
+/** Итог раунда: одна строка под номером раунда. */
+export const OUTCOMES: Record<Outcome, string> = {
+  not_caught: 'Самозванец выиграл',
+  guessed: 'Самозванец пойман',
+  not_guessed: 'Самозванец пойман, слово не угадано',
 };
 
 export interface ScoreRow {

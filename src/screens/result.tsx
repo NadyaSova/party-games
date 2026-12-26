@@ -10,24 +10,27 @@ import { Bottom, ScreenHeader, type PhaseProps } from './round-parts';
 export function Result({ state, run }: PhaseProps<ResultState>) {
   const { me, result } = state;
   const toyOf = useToys(state.players);
-  const { title, note } = OUTCOMES[result.outcome];
 
   return (
     <>
-      <ScreenHeader title={title}>
-        Раунд {state.round}. {note}
+      <ScreenHeader title={`Раунд ${state.round}`}>
+        <span class="outcome">{OUTCOMES[result.outcome]}</span>
       </ScreenHeader>
 
-      <div class="panel reveal">
-        <dl>
-          <dt>Слово</dt>
-          <dd class="big">{result.word}</dd>
-          <dt>Самозванец</dt>
-          <dd class="big">{result.impostor.name}</dd>
-        </dl>
-        <span class="medal">
-          <Toy toy={toyOf(result.impostor.id)} masked />
-        </span>
+      <div class="reveal">
+        <div class="unmasked">
+          <span class="medal">
+            <Toy toy={toyOf(result.impostor.id)} masked />
+          </span>
+          <div class="who">
+            <p>Самозванец</p>
+            <p class="big">{result.impostor.name}</p>
+          </div>
+        </div>
+        <div class="answer">
+          <p>Слово</p>
+          <p class="big">{result.word}</p>
+        </div>
       </div>
 
       <section aria-labelledby="score-title">
