@@ -560,6 +560,25 @@ begin
   return private.impostor_view(v_room.id, auth.uid());
 end $$;
 
+-- Исправить своё имя можно только между раундами: посреди игры все запутались бы, кто есть кто.
+create function public.impostor_rename(code text, name text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_room public.impostor_rooms := private.impostor_lock_room(code, false);
+  v_name text := private.impostor_clean_name(impostor_rename.name);
+begin
+  perform private.impostor_need_phase(v_room, 'lobby', 'result');
+  if exists (select 1 from public.impostor_players p
+             where p.room_id = v_room.id and p.user_id <> auth.uid() and lower(p.name) = lower(v_name)) then
+    perform private.impostor_fail('name_taken', 'Это имя уже занято, выбери другое');
+  end if;
+  update public.impostor_players p set name = v_name
+    where p.room_id = v_room.id and p.user_id = auth.uid();
+  perform private.impostor_notify(v_room.id);
+  return private.impostor_view(v_room.id, auth.uid());
+end $$;
+
 create function public.impostor_start_round(code text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -727,7 +746,7 @@ end $$;
 revoke execute on function
   public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
   public.impostor_check_name(text, text), public.impostor_join(text, text, integer),
-  public.impostor_set_toy(text, integer), public.impostor_start_round(text),
+  public.impostor_set_toy(text, integer), public.impostor_rename(text, text), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
   public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text), public.impostor_finish_game(text)
@@ -735,7 +754,7 @@ revoke execute on function
 grant execute on function
   public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
   public.impostor_check_name(text, text), public.impostor_join(text, text, integer),
-  public.impostor_set_toy(text, integer), public.impostor_start_round(text),
+  public.impostor_set_toy(text, integer), public.impostor_rename(text, text), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
   public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text), public.impostor_finish_game(text)

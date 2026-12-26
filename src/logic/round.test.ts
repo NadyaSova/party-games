@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Player, RoundResult } from './room';
-import { playersByIds, scoreboard, waitingFor } from './round';
+import { currentName, playersByIds, scoreboard, waitingFor } from './round';
 
 const player = (id: number, score = 0): Player => ({ id, name: `Игрок ${id}`, score, toy: id, is_host: id === 1 });
 const ids = (rows: { id: number }[]) => rows.map((row) => row.id);
@@ -32,5 +32,14 @@ describe('раунд', () => {
       [1, 1, 0, 'Игрок 2'],
       [3, 0, null, null],
     ]);
+
+    const renamed = { ...player(2, 3), name: 'Аня' };
+    expect(scoreboard({ players: [player(1, 1), renamed], result }).map((row) => row.votedFor)).toEqual([null, 'Аня']);
+    expect(scoreboard({ players: [player(1, 1)], result })[0]?.votedFor).toBe('Игрок 2');
+  });
+
+  it('имя — нынешнее, а у убранного игрока прежнее', () => {
+    expect(currentName([player(1)], 1, 'Опечатка')).toBe('Игрок 1');
+    expect(currentName([player(1)], 2, 'Боря')).toBe('Боря');
   });
 });

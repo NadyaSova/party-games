@@ -54,6 +54,8 @@ export const backToLobby = (code: string) => call<RoomState>('impostor_back_to_l
 export const finishGame = (code: string) => call<RoomState>('impostor_finish_game', { code });
 export const setToy = (code: string, toy: number) =>
   call<RoomState>('impostor_set_toy', { code, toy });
+export const rename = (code: string, name: string) =>
+  call<RoomState>('impostor_rename', { code, name });
 
 /** Вход без создания нового гостя. */
 export const rejoin = (code: string, name: string) =>

@@ -206,6 +206,14 @@ const Branch = ({ needles }: { needles: Needles }) => (
 const TREE = [branch(520, -40, 120, 62, 14, 52), branch(-130, -34, 250, 58, 20, 56)];
 const TWIG = [branch(470, -26, 150, 16, 10, 34), branch(-80, -20, 240, 14, 12, 36)];
 
+export function Pencil() {
+  return (
+    <svg class="pencil" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" />
+    </svg>
+  );
+}
+
 /** Ветка вверху экранов раунда. */
 export function Twig() {
   return (

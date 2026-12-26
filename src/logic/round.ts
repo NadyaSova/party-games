@@ -31,15 +31,23 @@ export interface ScoreRow {
   votedFor: string | null;
 }
 
+/** Имя сейчас: в итоге раунда записаны прежние. Прежнее нужно, если игрока уже убрали. */
+export function currentName(players: Player[], id: number, before: string): string {
+  return players.find((player) => player.id === id)?.name ?? before;
+}
+
 /** Общий счёт, лучшие сверху. */
 export function scoreboard(state: Pick<ResultState, 'players' | 'result'>): ScoreRow[] {
   return byScore(
-    state.players.map(({ id, name, score }) => ({
-      id,
-      name,
-      score,
-      gained: state.result.points.find((row) => row.id === id)?.points ?? null,
-      votedFor: state.result.votes.find((row) => row.from === id)?.to_name ?? null,
-    })),
+    state.players.map(({ id, name, score }) => {
+      const vote = state.result.votes.find((row) => row.from === id);
+      return {
+        id,
+        name,
+        score,
+        gained: state.result.points.find((row) => row.id === id)?.points ?? null,
+        votedFor: vote ? currentName(state.players, vote.to, vote.to_name) : null,
+      };
+    }),
   );
 }

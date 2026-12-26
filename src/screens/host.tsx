@@ -61,6 +61,7 @@ export function HostScreen({ onCreated, onBack }: Props) {
           busyText="Создаю…"
           error={error}
           onChoose={(toy) => void submit(() => create(toy))}
+          onEditName={() => void submit(async () => setStep('create'))}
         />
       </main>
     );

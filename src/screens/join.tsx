@@ -83,6 +83,7 @@ export function JoinScreen({ code, notice, onJoined, onKicked, onBack }: Props) 
           busyText="Вхожу…"
           error={error}
           onChoose={(toy) => void submit(() => join(toy))}
+          onEditName={() => void submit(async () => setStep('name'))}
         />
       </main>
     );

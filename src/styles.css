@@ -472,6 +472,27 @@ button {
   font-size: 13px;
 }
 
+/* Карандаш у имени: нажать легко, но строка выше не становится. */
+.edit-name {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin: -12px -6px;
+  padding: 0;
+  background: none;
+  vertical-align: middle;
+}
+
+.pencil {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 /* Строки просторные, но не разъезжаются, когда игроков мало. */
 .spread {
   flex: 1;
@@ -746,6 +767,11 @@ button {
 
 .finish {
   text-align: center;
+}
+
+.finish form {
+  display: grid;
+  gap: 14px;
 }
 
 .finish .pair {

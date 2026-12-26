@@ -2,11 +2,12 @@ import { backToLobby, startRound } from '../api';
 import { Toy } from '../art';
 import { canFinish } from '../logic/final';
 import { startBlocker, type ResultState } from '../logic/room';
-import { OUTCOMES, scoreboard } from '../logic/round';
+import { OUTCOMES, currentName, scoreboard } from '../logic/round';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
 import { FinishGame } from './finish-game';
 import { useToys } from './players';
+import { Rename } from './rename';
 import { Bottom, ScreenHeader, type PhaseProps } from './round-parts';
 
 export function Result({ state, run }: PhaseProps<ResultState>) {
@@ -26,7 +27,7 @@ export function Result({ state, run }: PhaseProps<ResultState>) {
           </span>
           <div class="who">
             <p>Самозванец</p>
-            <p class="big">{result.impostor.name}</p>
+            <p class="big">{currentName(state.players, result.impostor.id, result.impostor.name)}</p>
           </div>
         </div>
         <div class="answer">
@@ -43,6 +44,7 @@ export function Result({ state, run }: PhaseProps<ResultState>) {
               <Toy toy={toyOf(row.id)} />
               <span class="name">
                 {row.name}
+                {row.id === me.id && <Rename code={state.code} name={me.name} run={run} />}
                 {row.votedFor && (
                   <>
                     {' '}
