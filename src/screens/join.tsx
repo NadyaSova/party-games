@@ -66,8 +66,8 @@ export function JoinScreen({ code, notice, onJoined, onKicked, onBack }: Props) 
       } catch (caught) {
         const reason = caught instanceof GameError ? caught.code : 'unknown';
         if (reason === 'toy_taken') setTaken((toys) => [...toys, toy]);
-        // Пока гость выбирал, заняли имя или место: об этом говорит первый шаг.
-        else if (['name_taken', 'room_full', 'room_not_found'].includes(reason)) setStep('name');
+        // Пока гость выбирал, заняли имя или место либо игра закончилась: об этом говорит первый шаг.
+        else if (['name_taken', 'room_full', 'room_not_found', 'game_over'].includes(reason)) setStep('name');
         throw caught;
       }
     });

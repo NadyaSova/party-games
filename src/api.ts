@@ -51,6 +51,7 @@ export const closeVoting = (code: string) => call<RoomState>('impostor_close_vot
 export const resolveGuess = (code: string, guessed: boolean) =>
   call<RoomState>('impostor_resolve_guess', { code, guessed });
 export const backToLobby = (code: string) => call<RoomState>('impostor_back_to_lobby', { code });
+export const finishGame = (code: string) => call<RoomState>('impostor_finish_game', { code });
 export const setToy = (code: string, toy: number) =>
   call<RoomState>('impostor_set_toy', { code, toy });
 

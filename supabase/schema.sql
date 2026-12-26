@@ -19,7 +19,7 @@ create table public.impostor_rooms (
   code text not null unique check (code ~ '^[ABEKMHPCTYX]{4}$'),
   host_id uuid not null references auth.users (id) on delete cascade,
   phase text not null default 'lobby'
-    check (phase in ('lobby', 'clues', 'voting', 'guess', 'result')),
+    check (phase in ('lobby', 'clues', 'voting', 'guess', 'result', 'finished')),
   created_at timestamptz not null default now()
 );
 create index impostor_rooms_host_idx on public.impostor_rooms (host_id);
@@ -203,6 +203,11 @@ begin
       (select count(*) from public.impostor_words where used_at is null));
   end if;
 
+  -- Игра завершена: для итогов хватает имён и очков.
+  if v_room.phase = 'finished' then
+    return v_state;
+  end if;
+
   if v_room.phase = 'lobby' then
     return v_state || jsonb_build_object(
       'round_cancelled', coalesce(v_round.outcome = 'cancelled', false));
@@ -383,13 +388,16 @@ begin
   return v_room;
 end $$;
 
--- Есть ли место и свободно ли имя. Возвращает имя без лишних пробелов.
+-- Идёт ли ещё игра, есть ли место и свободно ли имя. Возвращает имя без лишних пробелов.
 create function private.impostor_newcomer_name(p_room uuid, p_name text) returns text
 language plpgsql stable set search_path = ''
 as $$
 declare
   v_name text := private.impostor_clean_name(p_name);
 begin
+  if (select phase from public.impostor_rooms where id = p_room) = 'finished' then
+    perform private.impostor_fail('game_over', 'Игра в этой комнате уже закончилась');
+  end if;
   if (select count(*) from public.impostor_players where room_id = p_room) >= 12 then
     perform private.impostor_fail('room_full', 'В комнате уже 12 игроков');
   end if;
@@ -700,13 +708,29 @@ begin
   return private.impostor_view(v_room.id, auth.uid());
 end $$;
 
+-- Завершает игру насовсем: все видят итоги. Только между раундами и когда у кого-то есть очки.
+create function public.impostor_finish_game(code text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_room public.impostor_rooms := private.impostor_lock_room(code, true);
+begin
+  perform private.impostor_need_phase(v_room, 'lobby', 'result');
+  if not exists (select 1 from public.impostor_players where room_id = v_room.id and score > 0) then
+    perform private.impostor_fail('no_scores', 'Пока ни у кого нет очков');
+  end if;
+  update public.impostor_rooms set phase = 'finished' where id = v_room.id;
+  perform private.impostor_notify(v_room.id);
+  return private.impostor_view(v_room.id, auth.uid());
+end $$;
+
 revoke execute on function
   public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
   public.impostor_check_name(text, text), public.impostor_join(text, text, integer),
   public.impostor_set_toy(text, integer), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
-  public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text)
+  public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text), public.impostor_finish_game(text)
   from public, anon;
 grant execute on function
   public.impostor_am_i_host(), public.impostor_state(text), public.impostor_create_room(text, integer),
@@ -714,7 +738,7 @@ grant execute on function
   public.impostor_set_toy(text, integer), public.impostor_start_round(text),
   public.impostor_open_voting(text), public.impostor_vote(text, bigint),
   public.impostor_close_voting(text), public.impostor_resolve_guess(text, boolean),
-  public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text)
+  public.impostor_kick(text, bigint), public.impostor_back_to_lobby(text), public.impostor_finish_game(text)
   to authenticated;
 
 -- ───────────── Для администратора ─────────────

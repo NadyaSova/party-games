@@ -688,6 +688,39 @@ button {
   gap: 8px;
 }
 
+/* Два второстепенных действия в одной строке. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ───────────── Итоги игры ───────────── */
+
+/* Победителей может быть до двенадцати: имена и игрушки мельче. */
+.many {
+  font-size: 1.45rem;
+}
+
+.winners {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.winners .toy {
+  width: 130px;
+  height: 151px;
+}
+
+.winners:has(.toy:nth-child(3)) .toy {
+  width: 64px;
+  height: 74px;
+}
+
 .manage {
   width: min(100% - 32px, 408px);
   max-height: calc(100dvh - 32px);
@@ -709,4 +742,16 @@ button {
 
 .manage .outline {
   margin-top: 12px;
+}
+
+.finish {
+  text-align: center;
+}
+
+.finish .pair {
+  margin-top: 16px;
+}
+
+.finish .outline {
+  margin-top: 0;
 }

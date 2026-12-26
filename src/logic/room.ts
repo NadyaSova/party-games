@@ -68,8 +68,19 @@ export interface ResultState extends RoundCommon {
   result: RoundResult;
 }
 
+/** Ведущий завершил игру: дальше только итоги. */
+export interface FinishedState extends CommonState {
+  phase: 'finished';
+}
+
 /** Ответ impostor_state. */
-export type RoomState = LobbyState | CluesState | VotingState | GuessState | ResultState;
+export type RoomState =
+  | LobbyState
+  | CluesState
+  | VotingState
+  | GuessState
+  | ResultState
+  | FinishedState;
 
 export const MIN_PLAYERS = 3;
 export const FEW_WORDS = 10;

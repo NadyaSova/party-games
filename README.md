@@ -18,8 +18,8 @@ npm run dev
 ## База
 
 Схема — `supabase/schema.sql`, миграции `impostor_game`,
-`impostor_kicked_cannot_rejoin`, `impostor_voting_closed_by_host`, `impostor_choose_toy`
-и `impostor_two_points_for_catch` в общем проекте Supabase. Браузер не читает таблицы,
+`impostor_kicked_cannot_rejoin`, `impostor_voting_closed_by_host`, `impostor_choose_toy`,
+`impostor_two_points_for_catch` и `impostor_finish_game` в общем проекте Supabase. Браузер не читает таблицы,
 только вызывает функции (`supabase.rpc`), все для вошедших пользователей:
 
 | Функция | Кто | Что делает |
@@ -33,6 +33,7 @@ npm run dev
 | `impostor_vote(code, target)` | участник раунда | голос, можно менять, пока ведущий не открыл результат |
 | `impostor_start_round`, `impostor_open_voting`, `impostor_close_voting`, `impostor_back_to_lobby` `(code)` | ведущий | переходы между фазами; голосование закрывается, только когда проголосовали все |
 | `impostor_resolve_guess(code, guessed)` | ведущий | угадал самозванец слово или нет |
+| `impostor_finish_game(code)` | ведущий | завершает игру насовсем; только в lobby и result и когда у кого-то есть очки |
 | `impostor_kick(code, player)` | ведущий | убирает игрока, вернуться в эту комнату он не сможет |
 
 `toy` — номер от 0 до 12. Без него база даёт любую свободную игрушку.
@@ -46,11 +47,12 @@ npm run dev
 - clues, voting, guess: `card` — `{role: 'player', word}` или `{role: 'impostor', category}`; у опоздавших её нет;
 - voting: `voted` (id проголосовавших) и `my_vote`;
 - guess: `caught` (`id`, `name`) — кого поймали;
-- result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`.
+- result: `result` — `outcome` (`not_caught`, `guessed`, `not_guessed`), `word`, `impostor`, `votes`, `points`;
+- finished: только общие поля, итоги считаются по `players`.
 
 Ошибки: `message` — готовый текст для экрана, `hint` — код для программы: `not_signed_in`, `user_gone`,
 `host_only`, `not_in_room`, `kicked`, `room_not_found`, `room_full`, `name_taken`, `bad_name`, `toy_taken`, `bad_toy`, `few_players`, `no_words`,
-`wrong_phase`, `votes_missing`, `not_in_round`, `bad_target`, `bad_guess`, `no_code`.
+`wrong_phase`, `votes_missing`, `not_in_round`, `bad_target`, `bad_guess`, `no_code`, `no_scores`, `game_over`.
 
 Realtime: приватный канал из поля `channel`, событие `changed` без данных игры. По нему нужно заново
 вызвать `impostor_state`.
@@ -64,6 +66,7 @@ Realtime: приватный канал из поля `channel`, событие 
 - `src/logic/room-sync.ts` — порядок ответов: старый ответ не затирает новый.
 - `src/logic/errors.ts` — ошибки базы и входа в виде `GameError` с кодом и текстом для экрана.
 - `src/logic/round.ts` — порядок игроков, кто не проголосовал, таблица счёта.
+- `src/logic/final.ts` — итоги игры: победители и надпись о победе.
 - `src/logic/toys.ts` — названия игрушек и места на лесках.
 - `src/screens/toy-picker.tsx` — выбор игрушки: при входе, при создании комнаты и в лобби.
 - `src/art.tsx` — рисунки: игрушки, ветка, шар в маске.
@@ -84,6 +87,10 @@ QR-код и ссылку видит только ведущий. Миграци
 
 **Очки изменены 26.12.2026.** Если самозванец пойман и не угадал слово, остальные получают по 2 очка, раньше по 1.
 Миграция `impostor_two_points_for_catch` в настоящей базе уже применена. Проверено чтением функции из базы, раунд с новыми очками не сыгран.
+
+**Завершение игры написано 26.12.2026.** Ведущий завершает игру в лобби или после раунда, все видят победителей и счёт,
+«На главную» возвращает к вводу кода. Проверено тестами и в браузере на поддельной базе: 360 px, один победитель, двое и одиннадцать.
+Миграция `impostor_finish_game` в настоящей базе уже применена.
 
 Не проверено: партия на сайте с настоящей базой и настоящими телефонами.
 

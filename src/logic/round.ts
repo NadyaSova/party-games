@@ -1,3 +1,4 @@
+import { byScore } from './final';
 import type { Outcome, Player, ResultState, VotingState } from './room';
 
 /** Игроки с этими id в том же порядке. Кого уже убрали из комнаты, пропускает. */
@@ -32,13 +33,13 @@ export interface ScoreRow {
 
 /** Общий счёт, лучшие сверху. */
 export function scoreboard(state: Pick<ResultState, 'players' | 'result'>): ScoreRow[] {
-  return state.players
-    .map(({ id, name, score }) => ({
+  return byScore(
+    state.players.map(({ id, name, score }) => ({
       id,
       name,
       score,
       gained: state.result.points.find((row) => row.id === id)?.points ?? null,
       votedFor: state.result.votes.find((row) => row.from === id)?.to_name ?? null,
-    }))
-    .sort((a, b) => b.score - a.score);
+    })),
+  );
 }

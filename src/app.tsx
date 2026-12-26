@@ -118,6 +118,7 @@ export function App() {
           key={screen.state.channel}
           initial={screen.state}
           onGone={(error) => void onGone(screen.state.code, error)}
+          onHome={() => toStart()}
         />
       );
   }

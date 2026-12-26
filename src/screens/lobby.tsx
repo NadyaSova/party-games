@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
 import { setToy, startRound } from '../api';
+import { canFinish } from '../logic/final';
 import { startBlocker, type LobbyState } from '../logic/room';
 import { QrCode } from '../qr';
 import { roomLink } from '../room-link';
 import type { RunAction } from '../use-room';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
+import { FinishGame } from './finish-game';
 import { Players } from './players';
 import { Bottom, ScreenHeader, Waiting } from './round-parts';
 import { ToyPicker } from './toy-picker';
@@ -50,6 +52,7 @@ export function Lobby({ state, run }: Props) {
           code={state.code}
           playerCount={players.length}
           wordsLeft={state.words_left ?? 0}
+          finishable={canFinish(players)}
           run={run}
         />
       ) : (
@@ -119,10 +122,11 @@ interface StartRoundProps {
   code: string;
   playerCount: number;
   wordsLeft: number;
+  finishable: boolean;
   run: RunAction;
 }
 
-function StartRound({ code, playerCount, wordsLeft, run }: StartRoundProps) {
+function StartRound({ code, playerCount, wordsLeft, finishable, run }: StartRoundProps) {
   const { busy, error, submit, retry } = useSubmit();
   const blocker = startBlocker(playerCount, wordsLeft);
 
@@ -131,6 +135,7 @@ function StartRound({ code, playerCount, wordsLeft, run }: StartRoundProps) {
       <ActionError error={error} onRetry={retry} />
       {blocker && <p role="status">{blocker}</p>}
       {wordsLeft > 0 && <WordsLeft count={wordsLeft} />}
+      {finishable && <FinishGame code={code} run={run} />}
       <button
         type="button"
         class="primary"

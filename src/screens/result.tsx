@@ -1,9 +1,11 @@
 import { backToLobby, startRound } from '../api';
 import { Toy } from '../art';
+import { canFinish } from '../logic/final';
 import { startBlocker, type ResultState } from '../logic/room';
 import { OUTCOMES, scoreboard } from '../logic/round';
 import { useSubmit } from '../use-submit';
 import { ActionError } from './action-error';
+import { FinishGame } from './finish-game';
 import { useToys } from './players';
 import { Bottom, ScreenHeader, type PhaseProps } from './round-parts';
 
@@ -71,14 +73,17 @@ function NextStep({ state, run }: PhaseProps<ResultState>) {
     <Bottom>
       <ActionError error={error} onRetry={retry} />
       {blocker && <p role="status">{blocker}</p>}
-      <button
-        type="button"
-        class="quiet"
-        disabled={busy}
-        onClick={() => void submit(() => run(() => backToLobby(state.code)))}
-      >
-        В лобби
-      </button>
+      <div class="links">
+        {canFinish(state.players) && <FinishGame code={state.code} run={run} />}
+        <button
+          type="button"
+          class="quiet"
+          disabled={busy}
+          onClick={() => void submit(() => run(() => backToLobby(state.code)))}
+        >
+          В лобби
+        </button>
+      </div>
       <button
         type="button"
         class="primary"
